@@ -60,9 +60,14 @@ jobs:
           # （dae、luci-app-zte-sqm/iptv/audit、zte-audit、npu-qos、luci-app-zte-pon、
           # 以及主题等）一律不替换，沿用 OpenONU 原版。
           # 仅当 OpenONU 完全未提供某插件时才从上游引入，且不改变 OpenONU 的默认。
+          # 说明：OpenONU 自身的同名包可能位于三种位置 ——
+          #   package/<name>（顶层）、feeds/<feed>/<name>（真实目录）、
+          #   package/feeds/<feed>/<name>（指向 feeds 的符号链接）。
+          # 判定时必须同时识别目录与符号链接，否则会误判为「未提供」。
           openonu_provides() {
-            [ -d "package/$1" ] && return 0
-            find package/feeds feeds -maxdepth 5 -type d -name "$1" 2>/dev/null | grep -q . && return 0
+            [ -e "package/$1/Makefile" ] && return 0
+            [ -e "package/feeds/$1" ] && return 0
+            find package feeds -maxdepth 4 -name "$1" \( -type d -o -type l \) -print -quit 2>/dev/null | grep -q . && return 0
             return 1
           }
 
@@ -98,23 +103,30 @@ jobs:
                 cp -r "/tmp/zwrt/${p}" "${p}"
                 echo "OK: ${p} vendored"
               else
-                echo "::warning::${p} 在 ZWRT 中未找到，跳过"
+                echo "无法对齐参考插件集：ZWRT 中缺少 ${p}/Makefile" >&2
+                exit 1
               fi
             done
           else
-            echo "::warning::fxfall/ZWRT 拉取失败，ZTE 特色包 (prism/flowproxy/fwupdate/mcfast/design) 将不会编入"
+            echo "无法对齐参考插件集：fxfall/ZWRT 克隆失败（网络或分支变更）" >&2
+            exit 1
           fi
 
       - name: Configure ZTE 14-ONU multi-profile fleet (plugins aligned with nicenano/my-zwrt-build)
         run: |
           # 同名插件优先使用 OpenONU 自身版本（仓库树或已配置 feeds），
           # 只有 OpenONU 完全未提供时才使用上游引入的可选包。
+          # 可用性判定：必须覆盖上游 vendor 的落地位置，否则会误判为不可用。
+          # vendor 落地在 package/fxfall/<name>、package/utils/<name>、
+          # package/network/services/<name> 等两级及更深子目录，不能用
+          # package/<name> 单一路径判断。
           openonu_provides() {
-            [ -d "package/$1" ] && return 0
-            find package/feeds feeds -maxdepth 5 -type d -name "$1" 2>/dev/null | grep -q . && return 0
+            [ -e "package/$1/Makefile" ] && return 0
+            [ -e "package/feeds/$1" ] && return 0
+            find package feeds -maxdepth 4 -name "$1" \( -type d -o -type l \) -print -quit 2>/dev/null | grep -q . && return 0
             return 1
           }
-          pkg_available() { [ -d "package/$1" ] || openonu_provides "$1"; }
+          pkg_available() { openonu_provides "$1"; }
 
           {
             echo "CONFIG_TARGET_zte=y"
@@ -160,9 +172,10 @@ jobs:
             # echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_g7615=y"
 
             # --- Separate initramfs FIT (.itb) + SquashFS sysupgrade (.bin) ---
+            # initramfs 压缩方式由 configs/zte.config 决定（GZIP），此处不再重复写
+            # choice 成员，避免 defconfig 报 "override ... changes choice state"。
             echo "CONFIG_TARGET_ROOTFS_INITRAMFS=y"
             echo "CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE=y"
-            echo "CONFIG_TARGET_INITRAMFS_COMPRESSION_GZIP=y"
             echo "CONFIG_TARGET_ROOTFS_SQUASHFS=y"
 
             # --- Kernel eBPF / BTF / kprobes / cgroup2 options required by dae & mcfast ---
@@ -232,27 +245,30 @@ jobs:
             echo "CONFIG_PACKAGE_luci-i18n-zte-audit-zh-cn=y"
             echo "CONFIG_PACKAGE_dae=y"
 
-            # 可选插件：OpenONU 已提供则直接用其版本，否则用上游引入的版本
+            # 可选插件：OpenONU 已提供则直接用其版本，否则用上游引入的版本。
+            # 注意：本段位于 { ... } > .config 内，所有提示必须重定向到 stderr（>&2），
+            # 否则 ::warning:: 文本会被当作配置行写进 .config，导致 defconfig 报
+            # "unexpected data" 并污染配置。
             if pkg_available luci-app-fwupdate; then
               echo "CONFIG_PACKAGE_luci-app-fwupdate=y"
               echo "CONFIG_PACKAGE_fwupdate=y"
             else
-              echo "::warning::luci-app-fwupdate 不可用，跳过"
+              echo "::warning::luci-app-fwupdate 不可用，跳过" >&2
             fi
             if pkg_available luci-app-prism; then
               echo "CONFIG_PACKAGE_luci-app-prism=y"
             else
-              echo "::warning::luci-app-prism 不可用，跳过"
+              echo "::warning::luci-app-prism 不可用，跳过" >&2
             fi
             if pkg_available luci-app-flowproxy; then
               echo "CONFIG_PACKAGE_luci-app-flowproxy=y"
             else
-              echo "::warning::luci-app-flowproxy 不可用，跳过"
+              echo "::warning::luci-app-flowproxy 不可用，跳过" >&2
             fi
             if pkg_available mcfast; then
               echo "CONFIG_PACKAGE_mcfast=y"
             else
-              echo "::warning::mcfast 不可用，跳过"
+              echo "::warning::mcfast 不可用，跳过" >&2
             fi
 
             echo "CONFIG_PACKAGE_luci-app-wol=y"
