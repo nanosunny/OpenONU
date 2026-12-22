@@ -479,32 +479,20 @@ jobs:
           path: release_out/*.itb
           retention-days: 7
 
-  release:
-    name: Publish GitHub Release (All 10 RTL9617C Linux 7.4 .itb)
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - name: Download built .itb firmware
-        uses: actions/download-artifact@v6
-        with:
-          name: firmware-rtl9617c-linux74
-          path: release_assets
-
-      - name: Generate SHA256SUMS
-        working-directory: release_assets
-        run: |
-          sha256sum *.itb > SHA256SUMS.txt
-          ls -lh
-          cat SHA256SUMS.txt
-
-      - name: Create GitHub Release
+      - name: Publish GitHub Release (All 10 RTL9617C Linux 7.4 .itb)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: *** secrets.GITHUB_TOKEN }}
         run: |
-          TAG="rtl9617c-v$(date -u +%Y%m%d)-r${{ github.run_number }}"
+          TAG="rtl9617c-v$(date -u +%Y%m%d)-r1"
           TITLE="OpenONU RTL9617C Fleet (Linux 7.4-rc6 FIT .itb) - $(date -u +%Y-%m-%d)"
+
+          # ===== 修复：先删除同名旧 Release + Tag，避免重复触发时冲突 =====
+          gh release delete "$TAG" --repo "nanosunny/OpenONU" --yes --cleanup-tag || true
+          # 兜底：即使 release 已删但 tag 残留（极端情况），也清掉
+          git ls-remote --tags origin "refs/tags/$TAG" | grep -q . \
+            && git push origin ":refs/tags/$TAG" || true
+          # ===========================================================================
+
           cat << 'NOTES' > release_notes.md
           ### OpenONU RTL9617C Firmware Build Summary
           - **Kernel**: Linux 7.4-rc6 (`target/linux/rtl9617c`, all platform drivers & patches ported from `lyq1996/rtl9617c-openwrt` + `crysister/rtl9617c-immortalwrt`)
@@ -517,6 +505,7 @@ jobs:
           - **Hardware Stack**: 10G EPON / XG(S)-PON + BOSA DDMI, Dual-core 800 MHz Taroko MIPS PE0/PE1 (`pe-offload.bin` + `pe-radio.bin` WFO), RTL8852CE + RTL8192XBE AP firmware, Native ARM64 FXS (H.248 / SIP / V.90), First-packet L7 DPI (`kmod-rtl9617c-dpi`), WireGuard, DDNS + WOL + socat + DiskMan, OpenONU native LuCI Theme (Argon optional) + Simplified Chinese
 
           ### Supported RTL9617C Devices (10 Profiles)
+
           | Profile | Board | Interfaces | Wireless / WFO | FXS / FTTR |
           | --- | --- | --- | --- | --- |
           | `youhua_pt1500_h10_2p5g` | Youhua PT1500-H10 2.5G | 1× 2.5G + 3× GE, 10G PON | — | Native ARM64 FXS |
@@ -530,15 +519,17 @@ jobs:
           | `tianyi_tyfza1_2p5g_asic` | Tianyi TYFZA1 2.5G ASIC | 1× 2.5G + 3× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO) | FXS + UMM1001M FTTR ASIC |
           | `tianyi_tyfza1_4ge_asic` | Tianyi TYFZA1 4GE ASIC | 4× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO) | FXS + UMM1001M FTTR ASIC |
 
-          > **Flashing Note**: Always back up vendor calibration partitions and verify `cat /tmp/sysinfo/board_name` + `SHA256SUMS.txt` before flashing (`sysupgrade -T <image.itb>`). When migrating from ImmortalWrt (`opkg`) to OpenONU (`apk`), **do NOT keep settings** (`sysupgrade -n`). For U-Boot Web Recovery (`http://192.168.0.1`), always connect to a **1G LAN port** (2.5G PHY is not active in U-Boot). Built from commit `${{ github.sha }}`.
+          > **Flashing Note**: Always back up vendor calibration partitions and verify `cat /tmp/sysinfo/board_name` + `SHA256SUMS.txt` before flashing (`sysupgrade -T <image.itb>`). When migrating from ImmortalWrt (`opkg`) to OpenONU (`apk`), **do NOT keep settings** (`sysupgrade -n`). For U-Boot Web Recovery (`http://192.168.0.1`), always connect to a **1G LAN port** (2.5G PHY is not active in U-Boot). Built from commit `29b7a8847bc4618b8f322816404b7673e96d90f9`.
           NOTES
+
           gh release create "$TAG" release_assets/* \
-            --repo "${{ github.repository }}" \
-            --target "${{ github.sha }}" \
+            --repo "nanosunny/OpenONU" \
+            --target "29b7a8847bc4618b8f322816404b7673e96d90f9" \
             --title "$TITLE" \
             --notes-file release_notes.md \
+
           || gh release create "$TAG" release_assets/* \
-            --repo "${{ github.repository }}" \
-            --target "${{ github.ref_name }}" \
+            --repo "nanosunny/OpenONU" \
+            --target "main" \
             --title "$TITLE" \
             --notes-file release_notes.md
