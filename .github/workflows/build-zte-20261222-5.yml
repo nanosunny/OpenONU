@@ -1,0 +1,602 @@
+name: Build ZTE-20261222-4 ONU Fleet (Linux 7.4)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: build-zte-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ZTE ZX279133 PON ONU Fleet (Linux 7.4)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Free disk space on runner
+        run: |
+          df -h
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install build dependencies (OpenWrt + Clang/LLVM/LLD + BTF + FIT tools)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang llvm lld dwarves flex bison g++ gawk gettext git \
+            libncurses-dev libssl-dev libelf-dev libdw-dev libzstd-dev zlib1g-dev \
+            python3-dev python3-setuptools python3-pyelftools swig rsync unzip \
+            wget curl file time xsltproc zstd xz-utils cmake ninja-build pkg-config \
+            cpio bc kmod libgnutls28-dev uuid-dev device-tree-compiler u-boot-tools
+          clang --version
+          ld.lld --version
+          llvm-objcopy --version
+          pahole --version || true
+
+      - name: Update, patch, and install feeds
+        run: |
+          ./scripts/feeds update -a
+          python3 scripts/patch-feeds.py --strict
+          ./scripts/feeds update -i
+          ./scripts/feeds install -a
+
+      - name: Vendor third-party packages only when OpenONU lacks them
+        run: |
+          # 规则：同名插件一律使用 OpenONU 自身的版本（仓库树 + 已配置的 feeds）。
+          # 参考项目（nicenano/my-zwrt-build → fxfall/ZWRT）中同名但版本不同的插件
+          # （dae、luci-app-zte-sqm/iptv/audit、zte-audit、npu-qos、luci-app-zte-pon、
+          # 以及主题等）一律不替换，沿用 OpenONU 原版。
+          # 仅当 OpenONU 完全未提供某插件时才从上游引入，且不改变 OpenONU 的默认。
+          # 说明：OpenONU 自身的同名包可能位于三种位置 ——
+          #   package/<name>（顶层）、feeds/<feed>/<name>（真实目录）、
+          #   package/feeds/<feed>/<name>（指向 feeds 的符号链接）。
+          # 判定时必须同时识别目录与符号链接，否则会误判为「未提供」。
+          openonu_provides() {
+            [ -e "package/$1/Makefile" ] && return 0
+            [ -e "package/feeds/$1" ] && return 0
+            find package feeds -maxdepth 4 -name "$1" \( -type d -o -type l \) -print -quit 2>/dev/null | grep -q . && return 0
+            return 1
+          }
+
+          # 主题：改用 fxfall/ZWRT 的默认主题 luci-theme-design（Design）。
+          # OpenONU 自带的 luci-theme-openonu 将被删除（其中含 "光猫工坊/ONU Lab" 彩蛋）。
+          # 若 OpenONU 日后自带同名 luci-theme-design，则按「同一个插件包以原来的为准」
+          # 规则改用 OpenONU 版本。
+
+          # ZWRT 特色包（luci-app-prism / luci-app-flowproxy / luci-theme-design /
+          # fwupdate / luci-app-fwupdate / mcfast）：
+          # 逐包判定 —— OpenONU 已提供同名包时一律不引入，直接用 OpenONU 版本。
+          if git clone --depth=1 --filter=blob:none --sparse -b next https://github.com/fxfall/ZWRT.git /tmp/zwrt; then
+            cd /tmp/zwrt
+            git sparse-checkout set \
+              package/fxfall/luci-app-prism \
+              package/fxfall/luci-app-flowproxy \
+              package/fxfall/luci-theme-design \
+              package/utils/fwupdate \
+              package/utils/luci-app-fwupdate \
+              package/network/services/mcfast
+            cd "$GITHUB_WORKSPACE"
+            for p in \
+              package/fxfall/luci-app-prism \
+              package/fxfall/luci-app-flowproxy \
+              package/fxfall/luci-theme-design \
+              package/utils/fwupdate \
+              package/utils/luci-app-fwupdate \
+              package/network/services/mcfast; do
+              name="${p##*/}"
+              if openonu_provides "$name"; then
+                echo "KEEP: OpenONU 已提供 ${name}，跳过 ZWRT 引入"
+                continue
+              fi
+              if [ -f "/tmp/zwrt/${p}/Makefile" ]; then
+                rm -rf "${p}"
+                mkdir -p "$(dirname "${p}")"
+                cp -r "/tmp/zwrt/${p}" "${p}"
+                echo "OK: ${p} vendored"
+              else
+                echo "无法对齐参考插件集：ZWRT 中缺少 ${p}/Makefile" >&2
+                exit 1
+              fi
+            done
+          else
+            echo "无法对齐参考插件集：fxfall/ZWRT 克隆失败（网络或分支变更）" >&2
+            exit 1
+          fi
+
+          # luci-app-socat：网络菜单的 socat 界面（含中文语言包）。
+          # OpenONU 未提供同名包，因此从上游引入；若 OpenONU 已提供则沿用其版本。
+          if openonu_provides luci-app-socat; then
+            echo "KEEP: OpenONU 已提供 luci-app-socat，使用其自带版本"
+          elif git clone --depth=1 https://github.com/chenmozhijin/luci-app-socat.git /tmp/luci-app-socat; then
+            rm -rf package/luci-app-socat
+            if [ -d /tmp/luci-app-socat/luci-app-socat ]; then
+              cp -r /tmp/luci-app-socat/luci-app-socat package/luci-app-socat
+            else
+              cp -r /tmp/luci-app-socat package/luci-app-socat
+            fi
+            echo "OK: luci-app-socat vendored"
+          else
+            echo "无法对齐参考插件集：luci-app-socat 拉取失败" >&2
+            exit 1
+          fi
+
+      - name: Switch ZTE default theme to fxfall/ZWRT default (Design) and strip ONU Lab toy
+        run: |
+          # OpenONU 的 pon-onus.mk 把 luci-theme-openonu 写进了 ZTE 设备出厂默认包；
+          # 不替换的话，镜像装配阶段会强制装入 OpenONU 主题（连带其 "光猫工坊/ONU Lab" 彩蛋）。
+          sed -i 's/luci-theme-openonu/luci-theme-design/g' target/linux/zte/image/pon-onus.mk
+          echo "=== ZTE device default theme packages ==="
+          grep -n "luci-theme" target/linux/zte/image/pon-onus.mk
+          if grep -q 'luci-theme-openonu' target/linux/zte/image/pon-onus.mk; then
+            echo "pon-onus.mk 仍引用 luci-theme-openonu" >&2
+            exit 1
+          fi
+
+          # 彻底移除 OpenONU 主题里的 "光猫工坊"（ONU Lab）相关文件与引用，
+          # 避免任何回退场景下它重新出现。
+          rm -f package/luci-theme-openonu/htdocs/luci-static/openonu/openonu-toy.js
+          if [ -f package/luci-theme-openonu/ucode/template/themes/openonu/footer.ut ]; then
+            sed -i '/openonu-toy\.js/d' package/luci-theme-openonu/ucode/template/themes/openonu/footer.ut
+          fi
+          test ! -e package/luci-theme-openonu/htdocs/luci-static/openonu/openonu-toy.js
+          if grep -rq 'openonu-toy' package/luci-theme-openonu 2>/dev/null; then
+            echo "光猫工坊 (onu-toy) 仍被引用" >&2
+            exit 1
+          fi
+          echo "OK: 光猫工坊 (ONU Lab) 相关文件与引用已移除"
+
+      - name: Configure ZTE 14-ONU multi-profile fleet (plugins aligned with nicenano/my-zwrt-build)
+        run: |
+          # 同名插件优先使用 OpenONU 自身版本（仓库树或已配置 feeds），
+          # 只有 OpenONU 完全未提供时才使用上游引入的可选包。
+          # 可用性判定：必须覆盖上游 vendor 的落地位置，否则会误判为不可用。
+          # vendor 落地在 package/fxfall/<name>、package/utils/<name>、
+          # package/network/services/<name> 等两级及更深子目录，不能用
+          # package/<name> 单一路径判断。
+          openonu_provides() {
+            [ -e "package/$1/Makefile" ] && return 0
+            [ -e "package/feeds/$1" ] && return 0
+            find package feeds -maxdepth 4 -name "$1" \( -type d -o -type l \) -print -quit 2>/dev/null | grep -q . && return 0
+            return 1
+          }
+          pkg_available() { openonu_provides "$1"; }
+
+          {
+            echo "CONFIG_TARGET_zte=y"
+            echo "CONFIG_TARGET_zte_zx279133=y"
+            echo "CONFIG_TARGET_MULTI_PROFILE=y"
+            echo "CONFIG_TARGET_PER_DEVICE_ROOTFS=y"
+
+            # Wired 2.5G + 3xGE PON ONUs (zxboot-ubi & nand-ubi)
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_star_sg350h=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_star_sg350h=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_cmdc_hx5-9salite=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_cmdc_hx5-9salite=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_skyworth_sk-d840n=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_skyworth_sk-d840n=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_skyworth_sk-d849n-cu=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_skyworth_sk-d849n-cu=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7005mv3=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_f7005mv3=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7005tv3=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_f7005tv3=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7015tv3=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_f7015tv3=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7015uv3b=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_f7015uv3b=\"\""
+
+            # Wi-Fi 6 MT7916 (WOE 0-CPU offload) ONUs
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7615mv3=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_f7615mv3=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7615mv30=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_f7615mv30=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_f7615uv3b=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_f7615uv3b=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_g7615av5=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_g7615av5=\"\""
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_g7615v2=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_g7615v2=\"\""
+
+            # Wi-Fi 7 QCN9224 (ath12k) + ZX279201 10GBASE-R Companion ONU
+            echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_g7715v5=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_zte_zx279133_DEVICE_zte_g7715v5=\"\""
+
+            # ZX279132 (ZTE G7615) must stay OUT of this ZX279133-only fleet.
+            # echo "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_g7615=y"
+
+            # --- Separate initramfs FIT (.itb) + SquashFS sysupgrade (.bin) ---
+            # initramfs 压缩方式由 configs/zte.config 决定（GZIP），此处不再重复写
+            # choice 成员，避免 defconfig 报 "override ... changes choice state"。
+            echo "CONFIG_TARGET_ROOTFS_INITRAMFS=y"
+            echo "CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE=y"
+            echo "CONFIG_TARGET_ROOTFS_SQUASHFS=y"
+
+            # --- Kernel eBPF / BTF / kprobes / cgroup2 options required by dae & mcfast ---
+            echo "CONFIG_KERNEL_DEBUG_INFO=y"
+            echo "# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set"
+            echo "CONFIG_KERNEL_DEBUG_INFO_BTF=y"
+            echo "CONFIG_KERNEL_DEBUG_INFO_BTF_MODULES=y"
+            echo "CONFIG_KERNEL_MODULE_ALLOW_BTF_MISMATCH=y"
+            echo "CONFIG_KERNEL_BPF_EVENTS=y"
+            echo "CONFIG_KERNEL_KPROBES=y"
+            echo "CONFIG_KERNEL_KPROBE_EVENTS=y"
+            echo "CONFIG_KERNEL_PROBE_EVENTS_BTF_ARGS=y"
+            echo "CONFIG_KERNEL_FTRACE=y"
+            echo "CONFIG_KERNEL_CGROUPS=y"
+            echo "CONFIG_KERNEL_CGROUP_BPF=y"
+            echo "CONFIG_KERNEL_XDP_SOCKETS=y"
+
+            # --- dnsmasq-full (nftset + DNSSEC) without DHCPv6 conflict with odhcpd ---
+            echo "# CONFIG_PACKAGE_dnsmasq is not set"
+            echo "CONFIG_PACKAGE_dnsmasq-full=y"
+            echo "CONFIG_PACKAGE_dnsmasq_full_nftset=y"
+            echo "# CONFIG_PACKAGE_dnsmasq_full_dhcpv6 is not set"
+
+            # --- firewall4 (nftables) so luci-app-firewall never pulls legacy fw3 ---
+            echo "# CONFIG_PACKAGE_firewall is not set"
+            echo "CONFIG_PACKAGE_firewall4=y"
+
+            # --- LuCI core + Simplified Chinese ---
+            echo "CONFIG_LUCI_LANG_zh_Hans=y"
+            echo "CONFIG_PACKAGE_luci-ssl=y"
+            echo "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y"
+            echo "CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y"
+            echo "CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y"
+
+            # --- LuCI 主题 / 服务菜单 / 网络菜单 的最终调整统一放在 cat 之后写入，
+            #     否则会被 configs/zte.config 里的同名键覆盖。见下方对应段落。 ---
+
+            # --- Native ZTE ZX279133 Optical Gateway Stack (platform packages;
+            # equivalent to ZWRT's built-in defaults) ---
+            echo "CONFIG_PACKAGE_kmod-zte-npu=y"
+            echo "CONFIG_ZTE_NPU_VLAN_OFFLOAD=y"
+            echo "CONFIG_PACKAGE_kmod-zte-fnoffload=y"
+            echo "CONFIG_PACKAGE_kmod-zte-direct-ge=y"
+            echo "CONFIG_PACKAGE_kmod-zte-npu-pon=y"
+            echo "CONFIG_PACKAGE_kmod-npu-tun=y"
+            echo "CONFIG_PACKAGE_zte-core=y"
+            echo "CONFIG_PACKAGE_zte-client-limits=y"
+            echo "CONFIG_PACKAGE_zte-wan-ports=y"
+            echo "CONFIG_PACKAGE_zte-pon-tools=y"
+            echo "CONFIG_PACKAGE_luci-app-zte-pon=y"
+            echo "CONFIG_PACKAGE_luci-i18n-zte-pon-zh-cn=y"
+            echo "CONFIG_PACKAGE_npu-qos=y"
+            echo "CONFIG_PACKAGE_sqm-npu-policy=y"
+            echo "CONFIG_PACKAGE_zx-sec-ctl=y"
+
+            # --- Plugin set aligned with nicenano/my-zwrt-build (configs/my.config) ---
+            echo "CONFIG_PACKAGE_luci-app-zte-sqm=y"
+            echo "CONFIG_PACKAGE_luci-i18n-zte-sqm-zh-cn=y"
+            echo "CONFIG_PACKAGE_luci-app-zte-iptv=y"
+            echo "CONFIG_PACKAGE_luci-i18n-zte-iptv-zh-cn=y"
+            echo "CONFIG_PACKAGE_zte-iptv-omcproxy=y"
+            echo "CONFIG_PACKAGE_zte-iptv-msd=y"
+            echo "CONFIG_PACKAGE_zte-audit=y"
+            echo "CONFIG_PACKAGE_luci-app-zte-audit=y"
+            echo "CONFIG_PACKAGE_luci-i18n-zte-audit-zh-cn=y"
+            echo "CONFIG_PACKAGE_dae=y"
+
+            # 可选插件：OpenONU 已提供则直接用其版本，否则用上游引入的版本。
+            # 注意：本段位于 { ... } > .config 内，所有提示必须重定向到 stderr（>&2），
+            # 否则 ::warning:: 文本会被当作配置行写进 .config，导致 defconfig 报
+            # "unexpected data" 并污染配置。
+            if pkg_available luci-app-fwupdate; then
+              echo "CONFIG_PACKAGE_luci-app-fwupdate=y"
+              echo "CONFIG_PACKAGE_fwupdate=y"
+            else
+              echo "::warning::luci-app-fwupdate 不可用，跳过" >&2
+            fi
+            if pkg_available luci-app-prism; then
+              echo "CONFIG_PACKAGE_luci-app-prism=y"
+            else
+              echo "::warning::luci-app-prism 不可用，跳过" >&2
+            fi
+            if pkg_available luci-app-flowproxy; then
+              echo "CONFIG_PACKAGE_luci-app-flowproxy=y"
+            else
+              echo "::warning::luci-app-flowproxy 不可用，跳过" >&2
+            fi
+            if pkg_available mcfast; then
+              echo "CONFIG_PACKAGE_mcfast=y"
+            else
+              echo "::warning::mcfast 不可用，跳过" >&2
+            fi
+
+            echo "CONFIG_PACKAGE_luci-app-wol=y"
+            echo "CONFIG_PACKAGE_luci-i18n-wol-zh-cn=y"
+
+            # --- OpenONU firmware branding ---
+            echo "CONFIG_IMAGEOPT=y"
+            echo "CONFIG_VERSIONOPT=y"
+            echo "CONFIG_VERSION_DIST=\"OpenONU\""
+            echo "CONFIG_VERSION_MANUFACTURER=\"OpenONU\""
+            echo "CONFIG_VERSION_PRODUCT=\"OpenONU-ZTE\""
+            echo "CONFIG_VERSION_HOME_URL=\"https://github.com/OpenONU/OpenONU\""
+            echo "CONFIG_VERSION_FILENAMES=y"
+
+            # --- Board GPIO LEDs & Reset button (hardware requirement) ---
+            echo "CONFIG_PACKAGE_kmod-leds-gpio=y"
+            echo "CONFIG_PACKAGE_kmod-gpio-button-hotplug=y"
+
+            # ==============================================================
+            # Upstream baseline. configs/zte.config is the single source of
+            # truth for this target: pull it in verbatim so the full package
+            # set (USB storage, file systems, PPPoE, nftables offload, NAND/UBI
+            # tooling, diagnostics, ...) can never drop out of .config again.
+            # Hand-writing a subset previously lost 70 upstream packages.
+            # ==============================================================
+            cat configs/zte.config
+
+            # --- LuCI 主题：删除 OpenONU 自带主题，改用 fxfall/ZWRT 的默认主题 Design ---
+            echo "# CONFIG_PACKAGE_luci-theme-openonu is not set"
+            echo "CONFIG_PACKAGE_luci-theme-design=y"
+            echo "# CONFIG_PACKAGE_luci-theme-argon is not set"
+            echo "CONFIG_PACKAGE_luci-theme-bootstrap=y"
+
+            # --- 服务菜单：删除 磁盘休眠 (hd-idle) 与 终端 (ttyd) ---
+            echo "# CONFIG_PACKAGE_luci-app-hd-idle is not set"
+            echo "# CONFIG_PACKAGE_luci-i18n-hd-idle-zh-cn is not set"
+            echo "# CONFIG_PACKAGE_luci-app-ttyd is not set"
+            echo "# CONFIG_PACKAGE_luci-i18n-ttyd-zh-cn is not set"
+
+            # --- 服务菜单：新增 DDNS ---
+            echo "CONFIG_PACKAGE_luci-app-ddns=y"
+            echo "CONFIG_PACKAGE_luci-i18n-ddns-zh-cn=y"
+
+            # --- 网络菜单：新增 socat 及中文版（OpenONU 未提供，使用上游引入版本）---
+            echo "CONFIG_PACKAGE_socat=y"
+            echo "CONFIG_PACKAGE_luci-app-socat=y"
+            echo "CONFIG_PACKAGE_luci-i18n-socat-zh-cn=y"
+
+            # --- 参考项目 (configs/my.config) 的插件已在上面按「OpenONU 优先」规则
+            #     写入（prism / flowproxy / fwupdate / wol / zte-sqm / zte-iptv /
+            #     zte-audit / dae / mcfast），这里不再重复写同一键。 ---
+
+            # --- Explicitly off: outside the reference plugin set ---
+            echo "# CONFIG_PACKAGE_xray-core is not set"
+            echo "# CONFIG_PACKAGE_xray-tproxy is not set"
+            echo "# CONFIG_PACKAGE_v2ray-geoip is not set"
+            echo "# CONFIG_PACKAGE_v2ray-geosite is not set"
+            echo "# CONFIG_PACKAGE_tailscale is not set"
+            echo "# CONFIG_PACKAGE_samba4-server is not set"
+            echo "# CONFIG_PACKAGE_luci-app-samba4 is not set"
+            echo "# CONFIG_PACKAGE_luci-i18n-samba4-zh-cn is not set"
+            echo "# CONFIG_PACKAGE_wsdd2 is not set"
+          } > .config
+
+          # 默认外观 = fxfall/ZWRT 的默认主题 Design（pon-onus.mk 的设备默认包
+          # 已由前置步骤把 luci-theme-openonu 换成 luci-theme-design）。
+
+          # Default LuCI theme = Design (fxfall/ZWRT default), default language = Simplified Chinese.
+          mkdir -p files/etc/uci-defaults
+          cat > files/etc/uci-defaults/99_zz-luci-default-theme <<'UCIEOF'
+          uci -q set luci.themes.Design='/luci-static/design'
+          uci -q set luci.main.mediaurlbase='/luci-static/design'
+          uci -q set luci.main.lang='zh-cn'
+          uci -q commit luci
+          exit 0
+          UCIEOF
+          chmod +x files/etc/uci-defaults/99_zz-luci-default-theme
+
+          make defconfig
+
+          # Hard assertions before spending build time
+          assert_cfg() { grep -q "^$1$" .config || { echo "MISSING CONFIG: $1"; grep "${1%%=*}" .config || true; exit 1; }; }
+          assert_not_set() { grep -q "^# $1 is not set$" .config || ! grep -q "^$1=" .config || { echo "UNEXPECTED ENABLED CONFIG: $1"; grep "$1" .config || true; exit 1; }; }
+
+          assert_cfg 'CONFIG_TARGET_zte_zx279133=y'
+          assert_cfg 'CONFIG_LINUX_7_4=y'
+          assert_cfg 'CONFIG_TARGET_MULTI_PROFILE=y'
+          assert_cfg 'CONFIG_TARGET_PER_DEVICE_ROOTFS=y'
+          assert_cfg 'CONFIG_TARGET_ROOTFS_INITRAMFS=y'
+          assert_cfg 'CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE=y'
+          assert_cfg 'CONFIG_TARGET_ROOTFS_SQUASHFS=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-zte-npu=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-zte-fnoffload=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-zte-npu-pon=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-zte-direct-ge=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-npu-tun=y'
+          assert_cfg 'CONFIG_PACKAGE_zte-pon-tools=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-zte-pon=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-zte-sqm=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-zte-audit=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-zte-iptv=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-wol=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-theme-design=y'
+          assert_cfg 'CONFIG_PACKAGE_dae=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-mt7915e=m'
+          assert_cfg 'CONFIG_PACKAGE_kmod-ath12k=m'
+          assert_cfg 'CONFIG_PACKAGE_ath12k-firmware-qcn9274=m'
+          assert_cfg 'CONFIG_PACKAGE_wpad-openssl=m'
+          assert_cfg 'CONFIG_PACKAGE_dnsmasq-full=y'
+          assert_cfg 'CONFIG_PACKAGE_firewall4=y'
+          assert_not_set 'CONFIG_PACKAGE_firewall'
+          assert_not_set 'CONFIG_PACKAGE_kmod-tun'
+          assert_not_set 'CONFIG_PACKAGE_dnsmasq'
+          assert_not_set 'CONFIG_PACKAGE_wpad-mbedtls'
+          assert_not_set 'CONFIG_PACKAGE_wpad-basic-mbedtls'
+          assert_not_set 'CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_zte_g7615=y'
+
+          # --- Upstream baseline must survive the merge (guards against drift) ---
+          assert_cfg 'CONFIG_PACKAGE_block-mount=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-usb-storage=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-usb3=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-fs-ext4=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-offload=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-fullcone=y'
+          assert_cfg 'CONFIG_PACKAGE_wireguard-tools=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-proto-wireguard=y'
+          assert_cfg 'CONFIG_PACKAGE_nand-utils=y'
+          assert_cfg 'CONFIG_PACKAGE_ubi-utils=y'
+          assert_cfg 'CONFIG_PACKAGE_iperf3=y'
+          # --- Reference-aligned additions ---
+          assert_cfg 'CONFIG_PACKAGE_luci-app-prism=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-flowproxy=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-fwupdate=y'
+          assert_cfg 'CONFIG_PACKAGE_mcfast=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-theme-design=y'
+
+          # --- 主题 / 菜单 调整（本次请求）---
+          assert_cfg 'CONFIG_PACKAGE_luci-app-ddns=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-i18n-ddns-zh-cn=y'
+          assert_cfg 'CONFIG_PACKAGE_socat=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-socat=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-i18n-socat-zh-cn=y'
+          assert_not_set 'CONFIG_PACKAGE_luci-theme-openonu'
+          assert_not_set 'CONFIG_PACKAGE_luci-app-hd-idle'
+          assert_not_set 'CONFIG_PACKAGE_luci-app-ttyd'
+
+          # --- 参考项目插件集 (nicenano/my-zwrt-build configs/my.config) 必须逐项命中 ---
+          REF_SET="luci-app-zte-sqm luci-app-fwupdate luci-app-zte-iptv luci-app-prism luci-app-flowproxy dae mcfast luci-app-wol luci-app-zte-audit zte-audit"
+          ref_cnt=$(printf '%s\n' $REF_SET | wc -l)
+          ref_ok=0
+          for p in $REF_SET; do
+            if grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
+              ref_ok=$((ref_ok+1))
+            else
+              echo "REF-MISSING CONFIG_PACKAGE_${p}=y"
+            fi
+          done
+          echo "Reference plugin coverage: ${ref_ok}/${ref_cnt}"
+          test "$ref_ok" -eq "$ref_cnt"
+
+          # --- Dropped on purpose ---
+          assert_not_set 'CONFIG_PACKAGE_xray-core'
+          assert_not_set 'CONFIG_PACKAGE_xray-tproxy'
+          assert_not_set 'CONFIG_PACKAGE_tailscale'
+          assert_not_set 'CONFIG_PACKAGE_samba4-server'
+          assert_not_set 'CONFIG_PACKAGE_wsdd2'
+
+          for dev in \
+            star_sg350h \
+            cmdc_hx5-9salite \
+            skyworth_sk-d840n \
+            skyworth_sk-d849n-cu \
+            zte_f7005mv3 \
+            zte_f7005tv3 \
+            zte_f7015tv3 \
+            zte_f7015uv3b \
+            zte_f7615mv3 \
+            zte_f7615mv30 \
+            zte_f7615uv3b \
+            zte_g7615av5 \
+            zte_g7615v2 \
+            zte_g7715v5; do
+            assert_cfg "CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_${dev}=y"
+          done
+
+          echo "=== Verified enabled ZTE PON ONU profiles (14) ==="
+          grep '^CONFIG_TARGET_DEVICE_zte_zx279133_DEVICE_.*=y$' .config
+          echo "=== Verified key options ==="
+          grep -E '^(CONFIG_LINUX_7_4|CONFIG_BPF_TOOLCHAIN|CONFIG_KERNEL_DEBUG_INFO_BTF|CONFIG_PACKAGE_kmod-zte-|CONFIG_PACKAGE_kmod-npu-tun|CONFIG_PACKAGE_kmod-mt7915e|CONFIG_PACKAGE_kmod-ath12k|CONFIG_PACKAGE_dae=|CONFIG_PACKAGE_mcfast=|CONFIG_PACKAGE_luci-app-prism|CONFIG_PACKAGE_luci-app-flowproxy|CONFIG_PACKAGE_luci-app-fwupdate|CONFIG_PACKAGE_luci-theme-design|CONFIG_PACKAGE_luci-app-ddns|CONFIG_PACKAGE_luci-app-socat)' .config || true
+
+      - name: Download source packages
+        run: |
+          make download -j8 || make download -j1 V=s
+          find dl -size -1024c -exec ls -l {} \;
+
+      - name: Compile ZTE 14-ONU firmware fleet (Linux 7.4)
+        run: |
+          env -u CI -u GITHUB_ACTIONS make -j$(nproc) || env -u CI -u GITHUB_ACTIONS make -j1 V=s
+          df -h
+
+      - name: Collect ZTE sysupgrade (.bin) and initramfs (.itb) firmware images
+        run: |
+          mkdir -p release_out
+          find "bin/targets/zte/zx279133" -maxdepth 1 -type f \
+            \( -name '*-squashfs-sysupgrade.bin' -o -name '*-initramfs.itb' \) \
+            -exec cp -v {} release_out/ \;
+          ls -lh release_out/
+          SYS_COUNT=$(ls -1 release_out/*-squashfs-sysupgrade.bin 2>/dev/null | wc -l)
+          INIT_COUNT=$(ls -1 release_out/*-initramfs.itb 2>/dev/null | wc -l)
+          echo "Built sysupgrade .bin count: $SYS_COUNT (expected 13; zte_f7615mv3 is Stage-1 initramfs-only)"
+          echo "Built initramfs .itb count: $INIT_COUNT (expected 14)"
+          test "$SYS_COUNT" -eq 13
+          test "$INIT_COUNT" -eq 14
+
+      - name: Upload ZTE firmware artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: firmware-zte-linux74
+          path: release_out/*
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release (All 14 ZTE ZX279133 PON ONUs Linux 7.4)
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download built ZTE firmware
+        uses: actions/download-artifact@v6
+        with:
+          name: firmware-zte-linux74
+          path: release_assets
+
+      - name: Generate SHA256SUMS
+        working-directory: release_assets
+        run: |
+          sha256sum *.bin *.itb > SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="zte-v$(date -u +%Y%m%d)-r${{ github.run_number }}"
+          TITLE="OpenONU ZTE ZX279133 PON ONU Fleet (Linux 7.4-rc6) - $(date -u +%Y-%m-%d)"
+          cat << 'NOTES' > release_notes.md
+          ### OpenONU ZTE ZX279133 PON ONU Firmware Build Summary
+          - **Kernel**: Linux 7.4-rc6 (`target/linux/zte/zx279133`, platform patches, NPPT NPU, BTTL SEC/TRNG, PON, WOE, and 14 ZX279133 ONU device trees ported from `fxfall/ZWRT`)
+          - **Plugin set aligned with** `nicenano/my-zwrt-build` (`configs/my.config`) — 10/10 齐全：`luci-app-zte-sqm`, `luci-app-zte-iptv`, `luci-app-zte-audit`, `zte-audit`, `luci-app-fwupdate`, `luci-app-prism`, `luci-app-flowproxy`, `dae`, `mcfast`, `luci-app-wol`；同名插件一律使用 OpenONU 自身版本
+          - **LuCI theme**: fxfall/ZWRT 默认主题 `luci-theme-design`（OpenONU 自带 `luci-theme-openonu` 及其 "光猫工坊/ONU Lab" 彩蛋已移除）
+          - **Menu adjustments**: 服务菜单新增 DDNS、移除 磁盘休眠（hd-idle）与 终端（ttyd）；网络菜单新增 socat + `luci-i18n-socat-zh-cn`
+          - **Formats**: `*-squashfs-sysupgrade.bin` (13 flashable profiles) + `*-initramfs.itb` (all 14 RAM-boot recovery profiles; `zte_f7615mv3` is Stage-1 initramfs-only)
+          - **Hardware Stack**: Native XG-PON / XGS-PON / GPON / 10G-EPON (`/dev/zte-pon` + `zte-pond` + `zte-pon-calibrate`), NPPT NPU L2/L3/VLAN/PPPoE/NAT44/NAT66/4in6/WireGuard/IPsec/GRE/VXLAN hardware flowtable offload, Unified NPU Smart SQM v5 + 32 MiB SE-DDR, Zero-polling NPU L7 Behavior Audit (`luci-app-zte-audit`), Dedicated IPTV (Bridge / OMCProxy / MSD Hub), BTTL SEC/TRNG hardware crypto + `/dev/crypto` + kTLS, `kmod-npu-tun` batched XDP TUN offload, MT7916 Wi-Fi 6 WOE 0-CPU hardware offload (`mt76`), QCN9224 Wi-Fi 7 (`ath12k`), ZX279201 10GBASE-R companion switch, DAE eBPF/BTF + mcfast multicast acceleration, DDNS + socat, WOL, fxfall/ZWRT 默认主题 Design + Simplified Chinese
+          - **Note**: ZX279132 (ZTE G7615) is intentionally excluded from this ZX279133-only fleet.
+
+          ### Supported ZTE PON ONU Devices (14 Profiles)
+          | Profile | Board | SoC / Flash Layout | Interfaces | Wireless / Extra |
+          | --- | --- | --- | --- | --- |
+          | `star_sg350h` | STAR SG350H | ZX279133, `zxboot-ubi` | 1× 2.5G + 3× GE, 10G PON, 2× USB | Wired-only |
+          | `cmdc_hx5-9salite` | CMDC HX5-9saLite | ZX279133, `zxboot-ubi` (multi-conf) | 1× 2.5G + 3× GE, 10G PON, 2× USB | Wired-only |
+          | `skyworth_sk-d840n` | Skyworth SK-D840N | ZX279133, `zxboot-ubi` | 1× 2.5G + 3× GE, 10G PON, 2× USB | Wired-only |
+          | `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU | ZX279133, `nand-ubi` | 1× 2.5G + 3× GE, 10G PON, 2× USB | Wired-only |
+          | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | ZX279133, `nand-ubi` | 1× 2.5G + 3× GE, 10G PON, 2× USB | Wired-only |
+          | `zte_f7005tv3` | ZTE ZXHN F7005TV3 | ZX279133, `nand-ubi` | 1× 2.5G + 3× GE, 10G-EPON, 2× USB | Wired-only |
+          | `zte_f7015tv3` | ZTE ZXHN F7015TV3 | ZX279133, `nand-ubi` | 1× 2.5G + 3× GE, XG-PON, 2× USB | Wired-only |
+          | `zte_f7015uv3b` | ZTE ZXHN F7015UV3b | ZX279133, `nand-ubi` | 1× 2.5G + 3× GE, 10G PON, 2× USB | Wired-only |
+          | `zte_f7615mv3` | ZTE ZXHN F7615MV3 | ZX279133, Stage-1 initramfs-only | 1× 2.5G + 3× GE, 10G PON, 2× USB | MT7916 Wi-Fi 6 (WOE), RAM-boot `.itb` only |
+          | `zte_f7615mv30` | ZTE ZXHN F7615MV30 | ZX279133, `nand-ubi` | 1× 2.5G + 3× GE, 10G PON, 2× USB | MT7916 Wi-Fi 6 (WOE) |
+          | `zte_f7615uv3b` | ZTE ZXHN F7615UV3b | ZX279133, `nand-ubi` | 1× 2.5G + 3× GE, 10G PON, 2× USB | MT7916 Wi-Fi 6 (WOE) |
+          | `zte_g7615av5` | ZTE ZXHN G7615AV5 | ZX279133, `nand-ubi` | 1× 2.5G (ZX279201) + 3× GE, Combo PON | MT7916 Wi-Fi 6 (WOE) + FTTR OLT + Mesh + SR LEDs |
+          | `zte_g7615v2` | ZTE ZXHN G7615V2 | ZX279133, `nand-ubi` | 1× 2.5G (ZX279201) + 3× GE, 10G PON | MT7916 Wi-Fi 6 (WOE) |
+          | `zte_g7715v5` | ZTE ZXHN G7715V5 | ZX279133, `nand-ubi` | 1× 2.5G (ZX279201) + 3× GE, 10G PON | QCN9224 Wi-Fi 7 (`ath12k` dual-MAC) |
+
+          > **Note**: Always back up vendor calibration partitions (`parameter tags`, `wlan`, `usercfg`) and verify `cat /tmp/sysinfo/board_name` + `SHA256SUMS.txt` before flashing (`sysupgrade -T <image>`). Built from commit `${{ github.sha }}`.
+          NOTES
+          gh release create "$TAG" release_assets/* \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "$TITLE" \
+            --notes-file release_notes.md \
+          || gh release create "$TAG" release_assets/* \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.ref_name }}" \
+            --title "$TITLE" \
+            --notes-file release_notes.md
