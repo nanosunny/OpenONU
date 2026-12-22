@@ -1,4 +1,4 @@
-name: Build ZTE-20261222-4 ONU Fleet (Linux 7.4)
+name: Build ZTE-20261222-5 PON ONU Fleet (Linux 7.4)
 
 on:
   workflow_dispatch:
@@ -135,13 +135,16 @@ jobs:
 
       - name: Switch ZTE default theme to fxfall/ZWRT default (Design) and strip ONU Lab toy
         run: |
-          # OpenONU 的 pon-onus.mk 把 luci-theme-openonu 写进了 ZTE 设备出厂默认包；
-          # 不替换的话，镜像装配阶段会强制装入 OpenONU 主题（连带其 "光猫工坊/ONU Lab" 彩蛋）。
-          sed -i 's/luci-theme-openonu/luci-theme-design/g' target/linux/zte/image/pon-onus.mk
-          echo "=== ZTE device default theme packages ==="
-          grep -n "luci-theme" target/linux/zte/image/pon-onus.mk
-          if grep -q 'luci-theme-openonu' target/linux/zte/image/pon-onus.mk; then
-            echo "pon-onus.mk 仍引用 luci-theme-openonu" >&2
+          # OpenONU 的设备默认包把 luci-theme-openonu 写进了 ZTE 出厂默认包，共两处显式引用：
+          #   - pon-onus.mk 的 ZTE_ONU_COMMON_PACKAGES（编队内 PON ONU 机型全部继承）
+          #   - routers.mk 的 ZTE_SR1010_COMMON_PACKAGES（SR1010 两机型，虽不在编队）
+          # 另外 image/boards/community/*.mk 承载各社区机型定义，需一并纳入以防将来新增引用。
+          # 这三类文件都由 image/Makefile 的 include/wildcard 引入，故对整棵 image 树做替换。
+          find target/linux/zte/image -name '*.mk' -print0 | xargs -0 -r sed -i 's/luci-theme-openonu/luci-theme-design/g'
+          echo "=== ZTE device default theme packages（zte/image 递归）==="
+          grep -rn "luci-theme" target/linux/zte/image/ 2>/dev/null || true
+          if grep -rq 'luci-theme-openonu' target/linux/zte/image/; then
+            echo "zte/image 仍有机型 mk 引用 luci-theme-openonu" >&2
             exit 1
           fi
 
