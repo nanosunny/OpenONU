@@ -1,0 +1,537 @@
+name: Build RTL9617C-20261223-2 Fleet (Linux 7.4 FIT .itb)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: build-rtl9617c-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build RTL9617C Fleet (Linux 7.4 FIT .itb)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Free disk space on runner
+        run: |
+          df -h
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install build dependencies (OpenWrt + Clang/LLVM/LLD + BTF + Rust musl)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang llvm lld dwarves flex bison g++ gawk gettext git \
+            libncurses-dev libssl-dev libelf-dev libdw-dev libzstd-dev zlib1g-dev \
+            python3-dev python3-setuptools python3-pyelftools swig rsync unzip \
+            wget curl file time xsltproc zstd xz-utils cmake ninja-build pkg-config \
+            cpio bc kmod libgnutls28-dev uuid-dev
+          clang --version
+          ld.lld --version
+          llvm-objcopy --version
+          pahole --version || true
+          if command -v rustup >/dev/null 2>&1; then
+            rustup target add aarch64-unknown-linux-musl
+          fi
+
+      - name: Update, patch, and install feeds
+        run: |
+          ./scripts/feeds update -a
+          python3 scripts/patch-feeds.py --strict
+          ./scripts/feeds update -i
+          ./scripts/feeds install -a
+          # Prevent rust/host bootstrap panic when CI=true on GitHub Actions
+          if [ -f feeds/packages/lang/rust/Makefile ]; then
+            sed -i 's/download-ci-llvm=true/download-ci-llvm=if-unchanged/g' feeds/packages/lang/rust/Makefile
+          fi
+
+      - name: Vendor third-party LuCI packages only when OpenONU lacks them
+        run: |
+          # 规则：同名插件一律使用 OpenONU 自身的版本（仓库树 + 已配置的 feeds）。
+          # 参考项目中同名但版本不同的插件（dae、omcproxy、luci-app-omcproxy、
+          # luci-app-zte-*、npu-qos，以及主题等）一律不替换，沿用 OpenONU 原版。
+          # 仅当 OpenONU 完全未提供某插件时才从上游引入，且不改变 OpenONU 的默认。
+          # 说明：OpenONU 同名包可能位于 package/<name>、feeds/<feed>/<name>，
+          # 或经 package/feeds/<feed>/<name> 符号链接暴露；判定需同时识别目录与符号链接，
+          # 否则会误判为「未提供」而用上游版本覆盖 OpenONU 自带版本。
+          openonu_provides() {
+            [ -e "package/$1/Makefile" ] && return 0
+            [ -e "package/feeds/$1" ] && return 0
+            find package feeds -maxdepth 4 -name "$1" \( -type d -o -type l \) -print -quit 2>/dev/null | grep -q . && return 0
+            return 1
+          }
+
+          # Argon 主题：主题这一项始终以 OpenONU 自带的 luci-theme-openonu 为默认外观；
+          # 仅当 OpenONU 未提供 luci-theme-argon 时才引入，且只作可选主题。
+          if openonu_provides luci-theme-argon; then
+            echo "KEEP: OpenONU 已提供 luci-theme-argon，使用其自带版本"
+          elif git clone --depth=1 https://github.com/jerrykuku/luci-theme-argon.git /tmp/luci-theme-argon; then
+            rm -rf package/luci-theme-argon
+            cp -r /tmp/luci-theme-argon package/luci-theme-argon
+            echo "OK: luci-theme-argon vendored (optional theme; OpenONU theme stays default)"
+          else
+            echo "::warning::luci-theme-argon 拉取失败，仅保留 OpenONU 自带主题"
+          fi
+
+          # socat 的 LuCI 界面：OpenONU 已提供 luci-app-socat 时直接用其版本
+          if openonu_provides luci-app-socat; then
+            echo "KEEP: OpenONU 已提供 luci-app-socat，使用其自带版本"
+          elif git clone --depth=1 https://github.com/chenmozhijin/luci-app-socat.git /tmp/luci-app-socat; then
+            rm -rf package/luci-app-socat
+            if [ -d /tmp/luci-app-socat/luci-app-socat ]; then
+              cp -r /tmp/luci-app-socat/luci-app-socat package/luci-app-socat
+            else
+              cp -r /tmp/luci-app-socat package/luci-app-socat
+            fi
+            echo "OK: luci-app-socat vendored"
+          else
+            echo "::warning::luci-app-socat 拉取失败"
+          fi
+
+          # DiskMan 磁盘管理：OpenONU 已提供 luci-app-diskman 时直接用其版本
+          if openonu_provides luci-app-diskman; then
+            echo "KEEP: OpenONU 已提供 luci-app-diskman，使用其自带版本"
+          elif git clone --depth=1 https://github.com/lisaac/luci-app-diskman.git /tmp/luci-app-diskman; then
+            rm -rf package/luci-app-diskman
+            if [ -d /tmp/luci-app-diskman/applications/luci-app-diskman ]; then
+              cp -r /tmp/luci-app-diskman/applications/luci-app-diskman package/luci-app-diskman
+            elif [ -d /tmp/luci-app-diskman/luci-app-diskman ]; then
+              cp -r /tmp/luci-app-diskman/luci-app-diskman package/luci-app-diskman
+            else
+              cp -r /tmp/luci-app-diskman package/luci-app-diskman
+            fi
+            echo "OK: luci-app-diskman vendored"
+          else
+            echo "::warning::luci-app-diskman 拉取失败"
+          fi
+
+      - name: Configure RTL9617C multi-profile fleet (plugins aligned with nanosunny/rtl9617c-immortalwrt)
+        run: |
+          FXS_UI="luci-app-rtl9617c-fxs luci-i18n-rtl9617c-fxs-zh-cn"
+          FTTR_UI="openwrt-fttr luci-app-fttr luci-i18n-fttr-zh-cn"
+
+          {
+            echo "CONFIG_TARGET_rtl9617c=y"
+            echo "CONFIG_TARGET_rtl9617c_generic=y"
+            echo "CONFIG_TARGET_MULTI_PROFILE=y"
+            echo "CONFIG_TARGET_PER_DEVICE_ROOTFS=y"
+            echo "CONFIG_TARGET_ROOTFS_INITRAMFS=y"
+            echo "CONFIG_TARGET_ROOTFS_SQUASHFS=y"
+
+            # Wired-only boards
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_youhua_pt1500_h10_2p5g=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_youhua_pt1500_h10_2p5g=\"${FXS_UI}\""
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_youhua_pt1500_h01_2p5g=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_youhua_pt1500_h01_2p5g=\"\""
+
+            # Dual-band AX3000 Wi-Fi (RTL8852CE + RTL8192XBE + WFO) boards
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_youhua_pt1570_h10_cu_2p5g=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_youhua_pt1570_h10_cu_2p5g=\"${FXS_UI}\""
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_youhua_pt1570_h10_ct_2p5g=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_youhua_pt1570_h10_ct_2p5g=\"${FXS_UI}\""
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_youhua_pt1570_r10_4ge=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_youhua_pt1570_r10_4ge=\"\""
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_tianyi_tyfca1_2p5g=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_tianyi_tyfca1_2p5g=\"\""
+
+            # Tianyi TYFZA1 FTTR (FPGA & ASIC) boards
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_tianyi_tyfza1_2p5g=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_tianyi_tyfza1_2p5g=\"${FXS_UI} ${FTTR_UI}\""
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_tianyi_tyfza1_4ge=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_tianyi_tyfza1_4ge=\"${FXS_UI} ${FTTR_UI}\""
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_tianyi_tyfza1_2p5g_asic=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_tianyi_tyfza1_2p5g_asic=\"${FXS_UI} ${FTTR_UI}\""
+            echo "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_tianyi_tyfza1_4ge_asic=y"
+            echo "CONFIG_TARGET_DEVICE_PACKAGES_rtl9617c_generic_DEVICE_tianyi_tyfza1_4ge_asic=\"${FXS_UI} ${FTTR_UI}\""
+
+            # --- RTL9617C U-Boot memory-window safety (Plan A): keep DEBUG_INFO/BTF
+            # disabled, use XZ initramfs and 1024 KiB SquashFS XZ blocks ---
+            # CONFIG_KERNEL_DEBUG_INFO is not set
+            # CONFIG_KERNEL_DEBUG_INFO_BTF is not set
+            # CONFIG_KERNEL_DEBUG_INFO_BTF_MODULES is not set
+            echo "CONFIG_KERNEL_CGROUPS=y"
+            # initramfs 压缩方式由 configs/rtl9617c.config 提供（XZ），此处不再重复写
+            # choice 成员，避免 defconfig 报 "override ... changes choice state"。
+            echo "CONFIG_TARGET_SQUASHFS_BLOCK_SIZE=1024"
+
+            # --- Watchdog / lockup panic detectors for RTL9617C stability ---
+            echo "CONFIG_KERNEL_DEBUG_KERNEL=y"
+            echo "CONFIG_KERNEL_SOFTLOCKUP_DETECTOR=y"
+            echo "CONFIG_KERNEL_HARDLOCKUP_DETECTOR=y"
+            echo "CONFIG_KERNEL_WQ_WATCHDOG=y"
+
+            # --- dnsmasq-full (nftset + DNSSEC) without DHCPv6 conflict with odhcpd ---
+            echo "# CONFIG_PACKAGE_dnsmasq is not set"
+            echo "CONFIG_PACKAGE_dnsmasq-full=y"
+            echo "CONFIG_PACKAGE_dnsmasq_full_nftset=y"
+            echo "# CONFIG_PACKAGE_dnsmasq_full_dhcpv6 is not set"
+
+            # --- LuCI core (aligned with the reference RTL9617C workflow) ---
+            echo "CONFIG_LUCI_LANG_zh_Hans=y"
+            echo "CONFIG_PACKAGE_luci=y"
+            echo "CONFIG_PACKAGE_luci-ssl=y"
+            echo "CONFIG_PACKAGE_luci-base=y"
+            echo "CONFIG_PACKAGE_luci-mod-admin-full=y"
+            echo "CONFIG_PACKAGE_luci-mod-system=y"
+            echo "CONFIG_PACKAGE_luci-theme-bootstrap=y"
+            echo "CONFIG_PACKAGE_luci-app-firewall=y"
+            echo "CONFIG_PACKAGE_luci-app-package-manager=y"
+            echo "CONFIG_PACKAGE_uhttpd=y"
+            echo "CONFIG_PACKAGE_uhttpd-mod-ubus=y"
+            echo "CONFIG_PACKAGE_rpcd-mod-rrdns=y"
+            echo "CONFIG_PACKAGE_luci-compat=y"
+            echo "CONFIG_PACKAGE_luci-i18n-base-zh-cn=y"
+            echo "CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y"
+            echo "CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y"
+
+            # --- OpenONU 原生主题保持为默认外观（不使用外部主题替换）---
+            echo "CONFIG_PACKAGE_luci-theme-openonu=y"
+            # --- Argon 仅在 OpenONU 未提供时作为可选主题编入 ---
+            echo "CONFIG_PACKAGE_luci-theme-argon=y"
+            echo "CONFIG_PACKAGE_luci-app-argon-config=y"
+            echo "CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y"
+
+            # --- Native RTL9617C hardware control & LuCI suite ---
+            echo "CONFIG_PACKAGE_rtl9617c-pon-control=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-pon=y"
+            echo "CONFIG_PACKAGE_luci-i18n-rtl9617c-pon-zh-cn=y"
+            echo "CONFIG_PACKAGE_rtl9617c-pe-offload=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-pe=y"
+            echo "CONFIG_PACKAGE_luci-i18n-rtl9617c-pe-zh-cn=y"
+            echo "CONFIG_PACKAGE_rtl9617c-wfo-firmware=y"
+            echo "CONFIG_PACKAGE_kmod-rtl9617c-wfo=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-qos-v2=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-qos-v2_WITH_DPI=y"
+            echo "CONFIG_PACKAGE_luci-i18n-rtl9617c-qos-v2-zh-cn=y"
+            echo "CONFIG_PACKAGE_kmod-rtl9617c-fxs=y"
+            echo "CONFIG_PACKAGE_rtl9617c-fxs-tools=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-fxs=y"
+            echo "CONFIG_PACKAGE_luci-i18n-rtl9617c-fxs-zh-cn=y"
+            echo "CONFIG_PACKAGE_rtl9617c-fxs-h248=y"
+            echo "CONFIG_PACKAGE_rtl9617c-fxs-sip=y"
+            echo "CONFIG_PACKAGE_rtl9617c-fxs-v90d=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_RTP2HTTPD=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_MSD_LITE=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_UDPXY=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-iptv-v2_WITH_OMCPROXY=y"
+            echo "CONFIG_PACKAGE_luci-i18n-rtl9617c-iptv-v2-zh-cn=y"
+            echo "CONFIG_PACKAGE_omcproxy=y"
+            echo "CONFIG_PACKAGE_luci-app-omcproxy=y"
+            echo "CONFIG_PACKAGE_luci-i18n-omcproxy-zh-cn=y"
+            echo "CONFIG_PACKAGE_luci-app-rtl9617c-multiwan=y"
+            echo "CONFIG_PACKAGE_luci-i18n-rtl9617c-multiwan-zh-cn=y"
+
+            # --- Per-device optional FTTR packages (=m, installed on matching devices) ---
+            echo "CONFIG_PACKAGE_openwrt-fttr=m"
+            echo "CONFIG_FTTR_PLATFORM_TIANYI_TYFZA1=y"
+            echo "CONFIG_PACKAGE_kmod-tyfza1-cane-fpga=m"
+            echo "CONFIG_PACKAGE_luci-app-fttr=m"
+            echo "CONFIG_PACKAGE_luci-i18n-fttr-zh-cn=m"
+            # Downstream FTTR device adapters / subsystems (defaults are y in the
+            # upstream Makefile; pinned explicitly here as the reference workflow does).
+            for c in FTTR_DEVICE_HL202 FTTR_DEVICE_HWTC FTTR_DEVICE_STAR FTTR_DEVICE_ZTE \
+                     FTTR_DEVICE_SCTY FTTR_DEVICE_FIBERHOME FTTR_DEVICE_REALTEK FTTR_DEVICE_UMZQ \
+                     FTTR_ACS FTTR_ACS_BRIDGE FTTR_MQTT FTTR_MQTT_BRIDGE FTTR_SMARTLINK FTTR_MIMALLOC; do
+              echo "CONFIG_${c}=y"
+            done
+
+            # --- System features (TUN / socat / mount / DDNS / WOL / DiskMan / SFTP / WireGuard) ---
+            echo "CONFIG_PACKAGE_kmod-tun=y"
+            echo "CONFIG_PACKAGE_socat=y"
+            echo "CONFIG_PACKAGE_luci-app-socat=y"
+            echo "CONFIG_PACKAGE_luci-i18n-socat-zh-cn=y"
+            echo "CONFIG_PACKAGE_block-mount=y"
+            echo "CONFIG_PACKAGE_kmod-fs-ext4=y"
+            echo "CONFIG_PACKAGE_luci-app-ddns=y"
+            echo "CONFIG_PACKAGE_ddns-scripts=y"
+            echo "CONFIG_PACKAGE_ddns-scripts-services=y"
+            echo "CONFIG_PACKAGE_luci-i18n-ddns-zh-cn=y"
+            echo "CONFIG_PACKAGE_luci-app-wol=y"
+            echo "CONFIG_PACKAGE_etherwake=y"
+            echo "CONFIG_PACKAGE_luci-i18n-wol-zh-cn=y"
+            echo "CONFIG_PACKAGE_luci-app-diskman=y"
+            echo "CONFIG_PACKAGE_luci-i18n-diskman-zh-cn=y"
+            echo "CONFIG_PACKAGE_openssh-sftp-server=y"
+            echo "CONFIG_DROPBEAR_SFTPSERVER=y"
+            echo "CONFIG_PACKAGE_kmod-wireguard=y"
+            echo "CONFIG_PACKAGE_wireguard-tools=y"
+            echo "CONFIG_PACKAGE_luci-proto-wireguard=y"
+            echo "CONFIG_PACKAGE_qrencode=y"
+            echo "CONFIG_PACKAGE_rpcd-mod-wireguard=y"
+
+            # --- OpenONU firmware branding ---
+            echo "CONFIG_IMAGEOPT=y"
+            echo "CONFIG_VERSIONOPT=y"
+            echo "CONFIG_VERSION_DIST=\"OpenONU\""
+            echo "CONFIG_VERSION_MANUFACTURER=\"OpenONU\""
+            echo "CONFIG_VERSION_PRODUCT=\"OpenONU-RTL9617C\""
+            echo "CONFIG_VERSION_HOME_URL=\"https://github.com/OpenONU/OpenONU\""
+            echo "CONFIG_VERSION_FILENAMES=y"
+
+            # --- Board GPIO LEDs & Reset button (hardware requirement, not an optional app) ---
+            echo "CONFIG_PACKAGE_kmod-leds-gpio=y"
+            echo "CONFIG_PACKAGE_kmod-gpio-button-hotplug=y"
+
+            # ==============================================================
+            # Upstream baseline. configs/rtl9617c.config is the single source
+            # of truth for this target: pull it in verbatim so the full
+            # package set (USB storage, file systems, PPPoE/tunnels, nftables
+            # offload, NAND/UBI tooling, diagnostics, ...) can never drop out
+            # of .config again. Hand-writing a subset previously lost 62
+            # upstream packages.
+            # ==============================================================
+            cat configs/rtl9617c.config
+
+            # --- Explicitly off: outside the reference plugin set ---
+            echo "# CONFIG_PACKAGE_xray-core is not set"
+            echo "# CONFIG_PACKAGE_xray-tproxy is not set"
+            echo "# CONFIG_PACKAGE_v2ray-geoip is not set"
+            echo "# CONFIG_PACKAGE_v2ray-geosite is not set"
+            echo "# CONFIG_PACKAGE_tailscale is not set"
+            echo "# CONFIG_PACKAGE_samba4-server is not set"
+            echo "# CONFIG_PACKAGE_luci-app-samba4 is not set"
+            echo "# CONFIG_PACKAGE_luci-i18n-samba4-zh-cn is not set"
+            echo "# CONFIG_PACKAGE_wsdd2 is not set"
+          } > .config
+
+          # omcproxy needs IGMP/MLD multicast routing in the kernel (the reference
+          # workflow patches target/linux/rtl9617c/config-7.4 the same way).
+          for sym in CONFIG_IP_MROUTE CONFIG_IPV6_MROUTE; do
+            if grep -q "^${sym}=y" target/linux/rtl9617c/config-7.4; then
+              echo "OK: ${sym}=y already present"
+            else
+              sed -i "/^# ${sym} is not set/d" target/linux/rtl9617c/config-7.4
+              echo "${sym}=y" >> target/linux/rtl9617c/config-7.4
+              echo "PATCHED: ${sym}=y"
+            fi
+          done
+
+          # Default LuCI theme = OpenONU 原生主题（不再被外部主题覆盖）,
+          # default language = Simplified Chinese.
+          mkdir -p files/etc/uci-defaults
+          cat > files/etc/uci-defaults/99_zz-luci-default-theme <<'UCIEOF'
+          uci -q set luci.main.mediaurlbase='/luci-static/openonu'
+          uci -q set luci.main.lang='zh-cn'
+          uci -q commit luci
+          exit 0
+          UCIEOF
+          chmod +x files/etc/uci-defaults/99_zz-luci-default-theme
+
+          make defconfig
+
+          # Hard assertions before spending build time
+          assert_cfg() { grep -q "^$1$" .config || { echo "MISSING CONFIG: $1"; grep "${1%%=*}" .config || true; exit 1; }; }
+          assert_not_set() { grep -q "^# $1 is not set$" .config || ! grep -q "^$1=" .config || { echo "UNEXPECTED ENABLED CONFIG: $1"; grep "$1" .config || true; exit 1; }; }
+          assert_cfg 'CONFIG_TARGET_rtl9617c_generic=y'
+          assert_cfg 'CONFIG_LINUX_7_4=y'
+          assert_cfg 'CONFIG_TARGET_MULTI_PROFILE=y'
+          assert_cfg 'CONFIG_TARGET_PER_DEVICE_ROOTFS=y'
+          assert_cfg 'CONFIG_TARGET_INITRAMFS_COMPRESSION_XZ=y'
+          assert_cfg 'CONFIG_TARGET_SQUASHFS_BLOCK_SIZE=1024'
+          assert_not_set 'CONFIG_KERNEL_DEBUG_INFO'
+          assert_not_set 'CONFIG_KERNEL_DEBUG_INFO_BTF'
+          assert_cfg 'CONFIG_PACKAGE_rtl9617c-pon-control=y'
+          assert_cfg 'CONFIG_PACKAGE_rtl9617c-pe-offload=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-rtl9617c-dpi=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-rtl9617c-fxs=y'
+          assert_cfg 'CONFIG_PACKAGE_openwrt-fttr=m'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-fttr=m'
+          assert_cfg 'CONFIG_FTTR_PLATFORM_TIANYI_TYFZA1=y'
+          assert_cfg 'CONFIG_PACKAGE_omcproxy=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-omcproxy=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-theme-openonu=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-diskman=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-socat=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-ddns=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-wol=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-tun=y'
+          assert_cfg 'CONFIG_PACKAGE_openssh-sftp-server=y'
+          assert_cfg 'CONFIG_DROPBEAR_SFTPSERVER=y'
+          assert_cfg 'CONFIG_PACKAGE_rpcd-mod-wireguard=y'
+
+          # --- Upstream baseline must survive the merge (guards against drift) ---
+          assert_cfg 'CONFIG_PACKAGE_kmod-usb3=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-usb-storage=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-fs-ext4=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-pppoe=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-offload=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-fullcone=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-tcp-bbr=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-proto-wireguard=y'
+          assert_cfg 'CONFIG_PACKAGE_nand-utils=y'
+          assert_cfg 'CONFIG_PACKAGE_ubi-utils=y'
+          assert_cfg 'CONFIG_PACKAGE_iperf3=y'
+          # --- Dropped on purpose ---
+          assert_not_set 'CONFIG_PACKAGE_xray-core'
+          assert_not_set 'CONFIG_PACKAGE_xray-tproxy'
+          assert_not_set 'CONFIG_PACKAGE_tailscale'
+          assert_not_set 'CONFIG_PACKAGE_samba4-server'
+          assert_not_set 'CONFIG_PACKAGE_wsdd2'
+
+          for dev in \
+            youhua_pt1500_h10_2p5g \
+            youhua_pt1500_h01_2p5g \
+            youhua_pt1570_h10_cu_2p5g \
+            youhua_pt1570_h10_ct_2p5g \
+            youhua_pt1570_r10_4ge \
+            tianyi_tyfca1_2p5g \
+            tianyi_tyfza1_2p5g \
+            tianyi_tyfza1_4ge \
+            tianyi_tyfza1_2p5g_asic \
+            tianyi_tyfza1_4ge_asic; do
+            assert_cfg "CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_${dev}=y"
+          done
+
+          echo "=== Verified enabled RTL9617C profiles ==="
+          grep '^CONFIG_TARGET_DEVICE_rtl9617c_generic_DEVICE_.*=y$' .config
+          echo "=== Verified key options ==="
+          grep -E '^(CONFIG_LINUX_7_4|CONFIG_TARGET_INITRAMFS_COMPRESSION_|CONFIG_KERNEL_DEBUG_INFO|CONFIG_PACKAGE_rtl9617c-|CONFIG_PACKAGE_kmod-rtl9617c-|CONFIG_PACKAGE_kmod-rtw89-|CONFIG_PACKAGE_luci-theme-|CONFIG_PACKAGE_openwrt-fttr|CONFIG_PACKAGE_omcproxy)' .config || true
+
+      - name: Download source packages
+        run: |
+          make download -j8 || make download -j1 V=s
+          find dl -size -1024c -exec ls -l {} \;
+
+      - name: Compile RTL9617C firmware fleet (Linux 7.4)
+        run: |
+          env -u CI -u GITHUB_ACTIONS make -j$(nproc) || env -u CI -u GITHUB_ACTIONS make -j1 V=s
+          df -h
+
+      - name: Collect and verify FIT .itb firmware images (U-Boot window & driver gate)
+        run: |
+          mkdir -p release_out
+          find "bin/targets/rtl9617c/generic" -maxdepth 1 -type f -name '*.itb' -exec cp -v {} release_out/ \;
+          ls -lh release_out/
+          COUNT=$(ls -1 release_out/*-sysupgrade.itb 2>/dev/null | wc -l)
+          INIT_COUNT=$(ls -1 release_out/*-initramfs-recovery.itb 2>/dev/null | wc -l)
+          echo "Built sysupgrade .itb count: $COUNT, initramfs .itb count: $INIT_COUNT"
+          test "$COUNT" -eq 10
+          test "$INIT_COUNT" -eq 10
+
+          # 生成校验和，使发布产物与刷机说明中要求核对的 SHA256SUMS.txt 对应
+          ( cd release_out && sha256sum *.itb > SHA256SUMS.txt && cat SHA256SUMS.txt )
+
+          # Hard gate: every .itb must fit below the 48 MiB rtl9617c-uboot
+          # unzip_src (0x05000000) -> KERNEL_LOADADDR (0x08000000) window,
+          # uncompressed kernel Image must fit below the 16 MiB (0x08000000 ->
+          # 0x09000000 NI packet memory) window, and critical Taurus drivers
+          # (including pinctrl-taurus & revB GPHY vpatch) must be linked in.
+          python3 - << 'PY'
+          import glob, gzip, os, struct
+
+          MAX_ITB = 48 * 1024 * 1024
+          MAX_KERNEL = 16 * 1024 * 1024
+
+          for p in sorted(glob.glob("release_out/*.itb")):
+              sz = os.path.getsize(p)
+              print(f"  {os.path.basename(p)}: {sz/1048576:.2f} MiB")
+              assert sz < MAX_ITB, f"IMAGE TOO LARGE FOR RTL9617C U-BOOT (>=48 MiB): {p} ({sz} bytes)"
+
+          samples = glob.glob("release_out/*pt1570_h10_ct_2p5g-squashfs-sysupgrade.itb")
+          assert samples, "缺少 pt1570_h10_ct_2p5g sysupgrade.itb，无法执行内核窗口校验"
+          sample = samples[0]
+          d = open(sample, "rb").read()
+          magic, totalsize, off_s, off_str, _, _, _, _, _, sz_s = struct.unpack(">10I", d[:40])
+          assert magic == 0xd00dfeed
+          def gs(o): return d[off_str+o:d.index(b"\x00", off_str+o)].decode()
+          pos = off_s; stk = []; kpos = ksz = None
+          while pos < off_s + sz_s:
+              t = struct.unpack(">I", d[pos:pos+4])[0]; pos += 4
+              if t == 1:
+                  e = d.index(b"\x00", pos); stk.append(d[pos:e].decode()); pos = (e+4)&~3
+              elif t == 2: stk.pop()
+              elif t == 3:
+                  pl, no = struct.unpack(">II", d[pos:pos+8]); pos += 8; v = d[pos:pos+pl]; pos = (pos+pl+3)&~3
+                  pn = gs(no)
+                  if stk[-1:] == ["kernel-1"]:
+                      if pn == "data-position": kpos = struct.unpack(">I", v)[0]
+                      elif pn == "data-size": ksz = struct.unpack(">I", v)[0]
+              elif t == 9: break
+          assert kpos and ksz
+          raw = gzip.decompress(d[kpos:kpos+ksz])
+          _, img_sz, _ = struct.unpack("<QQQ", raw[8:32])
+          print(f"Uncompressed Image: {len(raw)/1048576:.2f} MiB, ARM64 image_size: {img_sz/1048576:.2f} MiB (end=0x{0x08000000+img_sz:08x})")
+          assert len(raw) < MAX_KERNEL and img_sz < MAX_KERNEL, f"Kernel Image exceeds 16 MiB (0x09000000) limit: {img_sz}"
+          for sym in [b"realtek,taurus-pinctrl", b"pinctrl-taurus", b"realtek,taurus-peri-ictl",
+                      b"realtek,taurus-gpio", b"realtek,taurus-qspi", b"RTL9617C Quad GPHY",
+                      b"vpatch", b"RTL8221B", b"fitblk"]:
+              assert sym in raw, f"CRITICAL DRIVER MISSING FROM KERNEL IMAGE: {sym}"
+          print("ALL RTL9617C BINARY & U-BOOT WINDOW GATES PASSED!")
+          PY
+
+      - name: Upload RTL9617C .itb firmware artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: firmware-rtl9617c-linux74
+          path: release_out/*.itb
+          retention-days: 7
+
+      - name: Publish GitHub Release (All 10 RTL9617C Linux 7.4 .itb)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="rtl9617c-v$(date -u +%Y%m%d)-r${{ github.run_number }}"
+          TITLE="OpenONU RTL9617C Fleet (Linux 7.4-rc6 FIT .itb) - $(date -u +%Y-%m-%d)"
+
+          # ===== 修复：先删除同名旧 Release + Tag，避免重复触发时冲突 =====
+          gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          # 兜底：即使 release 已删但 tag 残留（极端情况），也清掉
+          git ls-remote --tags origin "refs/tags/$TAG" | grep -q . \
+            && git push origin ":refs/tags/$TAG" || true
+          # ===========================================================================
+
+          cat << 'NOTES' > release_notes.md
+          ### OpenONU RTL9617C Firmware Build Summary
+          - **Kernel**: Linux 7.4-rc6 (`target/linux/rtl9617c`, all platform drivers & patches ported from `lyq1996/rtl9617c-openwrt` + `crysister/rtl9617c-immortalwrt`)
+          - **Plugin set aligned with** `nanosunny/rtl9617c-immortalwrt` (`build-20261220-3-rtl9617c-tyfza1-2p5g.yml`): OpenONU 原生 LuCI 主题为默认（Argon 仅作可选）, LuCI core + Simplified Chinese, full rtl9617c suite (PON/PE/WFO/FXS/IPTV v2/multiwan), FTTR, DDNS, WOL, socat, DiskMan, SFTP, WireGuard, `kmod-tun`
+          - **Critical Boot & Hardware Fixes Included**:
+            - Fixed Linux 7.4 `drivers/pinctrl/Makefile` gating so `pinctrl-taurus` (`realtek,taurus-pinctrl`) is properly linked into the kernel `Image` (fixing GPIO, LEDs, Reset key, PCIe Wi-Fi, I2C/BOSA, PON, and USB probe).
+            - Enforced strict RTL9617C U-Boot memory-window compliance: every `.itb` (both `sysupgrade.itb` and `initramfs-recovery.itb`) is strictly `< 48 MiB` (below `0x08000000 - 0x05000000`) and uncompressed kernel `Image` is strictly `< 16 MiB` (below `0x09000000` NI packet memory).
+            - `omcproxy` IGMP/MLD multicast routing (`CONFIG_IP_MROUTE` / `CONFIG_IPV6_MROUTE`) patched into `target/linux/rtl9617c/config-7.4`.
+          - **Format**: FIT `.itb` (`-squashfs-sysupgrade.itb` and `-initramfs-recovery.itb`)
+          - **Hardware Stack**: 10G EPON / XG(S)-PON + BOSA DDMI, Dual-core 800 MHz Taroko MIPS PE0/PE1 (`pe-offload.bin` + `pe-radio.bin` WFO), RTL8852CE + RTL8192XBE AP firmware, Native ARM64 FXS (H.248 / SIP / V.90), First-packet L7 DPI (`kmod-rtl9617c-dpi`), WireGuard, DDNS + WOL + socat + DiskMan, OpenONU native LuCI Theme (Argon optional) + Simplified Chinese
+
+          ### Supported RTL9617C Devices (10 Profiles)
+
+          | Profile | Board | Interfaces | Wireless / WFO | FXS / FTTR |
+          | --- | --- | --- | --- | --- |
+          | `youhua_pt1500_h10_2p5g` | Youhua PT1500-H10 2.5G | 1× 2.5G + 3× GE, 10G PON | — | Native ARM64 FXS |
+          | `youhua_pt1500_h01_2p5g` | Youhua PT1500-H01 2.5G | 1× 2.5G + 3× GE, 10G PON | — | — |
+          | `youhua_pt1570_h10_cu_2p5g` | Youhua PT1570-H10-CU 2.5G | 1× 2.5G + 3× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO) | Native ARM64 FXS |
+          | `youhua_pt1570_h10_ct_2p5g` | Youhua PT1570-H10-CT 2.5G | 1× 2.5G + 3× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO, shared LED) | Native ARM64 FXS |
+          | `youhua_pt1570_r10_4ge` | Youhua PT1570-R10 4GE | 4× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO) | — |
+          | `tianyi_tyfca1_2p5g` | Tianyi TYFCA1 2.5G | 1× 2.5G + 3× GE, GPON | RTL8852CE + RTL8192XBE (WFO) | — |
+          | `tianyi_tyfza1_2p5g` | Tianyi TYFZA1 2.5G | 1× 2.5G + 3× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO) | FXS + Pango 2.5G FTTR FPGA |
+          | `tianyi_tyfza1_4ge` | Tianyi TYFZA1 4GE | 4× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO) | FXS + Pango 2.5G FTTR FPGA |
+          | `tianyi_tyfza1_2p5g_asic` | Tianyi TYFZA1 2.5G ASIC | 1× 2.5G + 3× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO) | FXS + UMM1001M FTTR ASIC |
+          | `tianyi_tyfza1_4ge_asic` | Tianyi TYFZA1 4GE ASIC | 4× GE, 10G PON | RTL8852CE + RTL8192XBE (WFO) | FXS + UMM1001M FTTR ASIC |
+
+          > **Flashing Note**: Always back up vendor calibration partitions and verify `cat /tmp/sysinfo/board_name` + `SHA256SUMS.txt` before flashing (`sysupgrade -T <image.itb>`). When migrating from ImmortalWrt (`opkg`) to OpenONU (`apk`), **do NOT keep settings** (`sysupgrade -n`). For U-Boot Web Recovery (`http://192.168.0.1`), always connect to a **1G LAN port** (2.5G PHY is not active in U-Boot). Built from commit `${{ github.sha }}`.
+          NOTES
+
+          gh release create "$TAG" release_out/* \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "$TITLE" \
+            --notes-file release_notes.md \
+          || gh release create "$TAG" release_out/* \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.ref_name }}" \
+            --title "$TITLE" \
+            --notes-file release_notes.md
