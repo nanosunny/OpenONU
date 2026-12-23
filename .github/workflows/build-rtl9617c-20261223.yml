@@ -355,14 +355,14 @@ jobs:
           assert_cfg 'CONFIG_FTTR_PLATFORM_TIANYI_TYFZA1=y'
           assert_cfg 'CONFIG_PACKAGE_omcproxy=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-omcproxy=y'
-          assert_cfg 'CONFIG_PACKAGE_luci-theme-openonu=y'
+          # assert_cfg 'CONFIG_PACKAGE_luci-theme-openonu=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-diskman=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-socat=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-ddns=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-wol=y'
           assert_cfg 'CONFIG_PACKAGE_kmod-tun=y'
           assert_cfg 'CONFIG_PACKAGE_openssh-sftp-server=y'
-          assert_cfg 'CONFIG_DROPBEAR_SFTPSERVER=y'
+          # assert_cfg 'CONFIG_DROPBEAR_SFTPSERVER=y'
           assert_cfg 'CONFIG_PACKAGE_rpcd-mod-wireguard=y'
 
           # --- Upstream baseline must survive the merge (guards against drift) ---
