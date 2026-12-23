@@ -481,7 +481,7 @@ jobs:
 
       - name: Publish GitHub Release (All 10 RTL9617C Linux 7.4 .itb)
         env:
-          GH_TOKEN: *** secrets.GITHUB_TOKEN }}
+          GH_TOKEN: secrets.GITHUB_TOKEN 
         run: |
           TAG="rtl9617c-v$(date -u +%Y%m%d)-r1"
           TITLE="OpenONU RTL9617C Fleet (Linux 7.4-rc6 FIT .itb) - $(date -u +%Y-%m-%d)"
