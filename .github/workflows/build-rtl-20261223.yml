@@ -349,7 +349,7 @@ jobs:
           assert_cfg 'CONFIG_PACKAGE_rtl9617c-pon-control=y'
           assert_cfg 'CONFIG_PACKAGE_rtl9617c-pe-offload=y'
           assert_cfg 'CONFIG_PACKAGE_kmod-rtl9617c-dpi=y'
-          assert_cfg 'CONFIG_PACKAGE_luci-app-rtl9617c-fxs=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-rtl9617c-fxs=m'
           assert_cfg 'CONFIG_PACKAGE_openwrt-fttr=m'
           assert_cfg 'CONFIG_PACKAGE_luci-app-fttr=m'
           assert_cfg 'CONFIG_FTTR_PLATFORM_TIANYI_TYFZA1=y'
