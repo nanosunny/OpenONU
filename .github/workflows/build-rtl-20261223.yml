@@ -200,7 +200,7 @@ jobs:
             echo "CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y"
 
             # --- OpenONU 原生主题保持为默认外观（不使用外部主题替换）---
-            echo "CONFIG_PACKAGE_luci-theme-openonu=y"
+            # echo "CONFIG_PACKAGE_luci-theme-openonu=y"
             # --- Argon 仅在 OpenONU 未提供时作为可选主题编入 ---
             echo "CONFIG_PACKAGE_luci-theme-argon=y"
             echo "CONFIG_PACKAGE_luci-app-argon-config=y"
@@ -268,7 +268,7 @@ jobs:
             echo "CONFIG_PACKAGE_luci-app-diskman=y"
             echo "CONFIG_PACKAGE_luci-i18n-diskman-zh-cn=y"
             echo "CONFIG_PACKAGE_openssh-sftp-server=y"
-            echo "CONFIG_DROPBEAR_SFTPSERVER=y"
+            # echo "CONFIG_DROPBEAR_SFTPSERVER=y"
             echo "CONFIG_PACKAGE_kmod-wireguard=y"
             echo "CONFIG_PACKAGE_wireguard-tools=y"
             echo "CONFIG_PACKAGE_luci-proto-wireguard=y"
@@ -280,8 +280,8 @@ jobs:
             echo "CONFIG_VERSIONOPT=y"
             echo "CONFIG_VERSION_DIST=\"OpenONU\""
             echo "CONFIG_VERSION_MANUFACTURER=\"OpenONU\""
-            echo "CONFIG_VERSION_PRODUCT=\"OpenONU-RTL9617C\""
-            echo "CONFIG_VERSION_HOME_URL=\"https://github.com/OpenONU/OpenONU\""
+            echo "CONFIG_VERSION_PRODUCT=\"nanosunny-RTL9617C\""
+            echo "CONFIG_VERSION_HOME_URL=\"https://github.com/nanosunny/OpenONU\""
             echo "CONFIG_VERSION_FILENAMES=y"
 
             # --- Board GPIO LEDs & Reset button (hardware requirement, not an optional app) ---
@@ -355,14 +355,14 @@ jobs:
           assert_cfg 'CONFIG_FTTR_PLATFORM_TIANYI_TYFZA1=y'
           assert_cfg 'CONFIG_PACKAGE_omcproxy=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-omcproxy=y'
-          assert_cfg 'CONFIG_PACKAGE_luci-theme-openonu=y'
+          # assert_cfg 'CONFIG_PACKAGE_luci-theme-openonu=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-diskman=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-socat=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-ddns=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-wol=y'
           assert_cfg 'CONFIG_PACKAGE_kmod-tun=y'
           assert_cfg 'CONFIG_PACKAGE_openssh-sftp-server=y'
-          assert_cfg 'CONFIG_DROPBEAR_SFTPSERVER=y'
+          # assert_cfg 'CONFIG_DROPBEAR_SFTPSERVER=y'
           assert_cfg 'CONFIG_PACKAGE_rpcd-mod-wireguard=y'
 
           # --- Upstream baseline must survive the merge (guards against drift) ---
