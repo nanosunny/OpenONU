@@ -458,9 +458,9 @@ jobs:
           assert_cfg 'CONFIG_PACKAGE_socat=y'
           assert_cfg 'CONFIG_PACKAGE_luci-app-socat=y'
           assert_cfg 'CONFIG_PACKAGE_luci-i18n-socat-zh-cn=y'
-          # assert_not_set 'CONFIG_PACKAGE_luci-theme-openonu'
-          # assert_not_set 'CONFIG_PACKAGE_luci-app-hd-idle'
-          # assert_not_set 'CONFIG_PACKAGE_luci-app-ttyd'
+          assert_not_set 'CONFIG_PACKAGE_luci-theme-openonu'
+          assert_not_set 'CONFIG_PACKAGE_luci-app-hd-idle'
+          assert_not_set 'CONFIG_PACKAGE_luci-app-ttyd'
 
           # --- 参考项目插件集 (nicenano/my-zwrt-build configs/my.config) 必须逐项命中 ---
           REF_SET="luci-app-zte-sqm luci-app-fwupdate luci-app-zte-iptv luci-app-prism luci-app-flowproxy dae mcfast luci-app-wol luci-app-zte-audit zte-audit"
@@ -477,11 +477,11 @@ jobs:
           test "$ref_ok" -eq "$ref_cnt"
 
           # --- Dropped on purpose ---
-          #  assert_not_set 'CONFIG_PACKAGE_xray-core'
-          # assert_not_set 'CONFIG_PACKAGE_xray-tproxy'
-          # assert_not_set 'CONFIG_PACKAGE_tailscale'
-          # assert_not_set 'CONFIG_PACKAGE_samba4-server'
-          # assert_not_set 'CONFIG_PACKAGE_wsdd2'
+          assert_not_set 'CONFIG_PACKAGE_xray-core'
+          assert_not_set 'CONFIG_PACKAGE_xray-tproxy'
+          assert_not_set 'CONFIG_PACKAGE_tailscale'
+          assert_not_set 'CONFIG_PACKAGE_samba4-server'
+          assert_not_set 'CONFIG_PACKAGE_wsdd2'
 
           for dev in \
             star_sg350h \
