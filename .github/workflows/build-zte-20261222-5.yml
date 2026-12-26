@@ -290,7 +290,7 @@ jobs:
             echo "CONFIG_PACKAGE_zte-audit=y"
             echo "CONFIG_PACKAGE_luci-app-zte-audit=y"
             echo "CONFIG_PACKAGE_luci-i18n-zte-audit-zh-cn=y"
-            echo "CONFIG_PACKAGE_dae=y"
+            # echo "CONFIG_PACKAGE_dae=y"
 
             # 可选插件：OpenONU 已提供则直接用其版本，否则用上游引入的版本。
             # 注意：本段位于 { ... } > .config 内，所有提示必须重定向到 stderr（>&2），
