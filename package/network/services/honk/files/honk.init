@@ -90,6 +90,20 @@ start_service() {
 		return 1
 	fi
 
+	# honk-core full builds already embed both doona UI editions via
+	# ui: 'embedded' / 'embedded-lite'. Migrated configs pointing at an
+	# external directory (e.g. '/usr/share/doona') fail startup when absent.
+	local ui_dir
+	ui_dir="$(sed -n "s/^[[:space:]]*ui[[:space:]]*:[[:space:]]*['\"]\([^'\"]*\)['\"].*/\1/p" "$config_file" | head -n 1)"
+	case "$ui_dir" in
+	""|embedded|embedded-lite) ;;
+	*)
+		if [ ! -f "$ui_dir/index.html" ]; then
+			logger -t honk "native_api.ui='$ui_dir' has no index.html; honk-core embeds doona — set ui: 'embedded' (or 'embedded-lite') in $config_file"
+		fi
+		;;
+	esac
+
 	# apk does not stop at the failed check of vmlinux-btf-builtin, so a kernel
 	# without BTF can still get here
 	if [ ! -e /sys/kernel/btf/vmlinux ] && [ ! -e /usr/lib/debug/boot/vmlinux ]; then

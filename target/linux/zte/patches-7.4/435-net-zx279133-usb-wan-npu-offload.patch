@@ -1725,10 +1725,16 @@ Signed-off-by: OpenWrt ZTE ZX279133 Maintainers <maintainers@immortalwrt.org>
  			ndev = rcu_dereference_protected(
  				sl->ndev,
  				lockdep_is_held(&zx279133_wifi_reg_lock));
-@@ -1195,16 +1233,20 @@
+@@ -1195,16 +1233,26 @@
  		}
  	}
  
++	/* The bridge still reports the port it lets go after NETDEV_UNREGISTER */
++	if (!slot && dev->reg_state > NETREG_REGISTERED) {
++		mutex_unlock(&zx279133_wifi_reg_lock);
++		return -ENODEV;
++	}
++
 +	if (slot && slot->is_usb) {
 +		mutex_unlock(&zx279133_wifi_reg_lock);
 +		return -EBUSY;

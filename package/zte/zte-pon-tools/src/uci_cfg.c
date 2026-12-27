@@ -791,6 +791,8 @@ const char *zte_omci_me_name(uint16_t class_id)
 	case 310: return "MulticastSubscriberConfigInfo";
 	case 329: return "VirtualEthernetInterfacePoint";
 	case 332: return "EnhancedSecurityControl";
+	case 350: return "HuaweiOntImageMode";
+	case 373: return "HuaweiExtendedOnt2Ability";
 	case 65529: return "CTC_ExtONUAuth";
 	case 65530: return "CTC_LOIDAuth";
 	default: return "ME";
@@ -2397,6 +2399,40 @@ static void apply_common_pon_opt(struct zte_uci_cfg *cfg, const char *key,
 			parse_enh_psk_opt(cfg, val);
 	} else if ((!strcmp(key, "enh_sec_psk") || !strcmp(key, "enh_custom_psk")) && *val) {
 		parse_enh_psk_opt(cfg, val);
+	} else if ((!strcmp(key, "huawei_ont_image_mode") ||
+		    !strcmp(key, "huawei_me350_attr7")) && *val) {
+		if (!strncasecmp(val, "hex:", 4)) {
+			const char *h = val + 4;
+			size_t hlen = strlen(h);
+
+			if (hlen >= 2U && hlen <= 50U && (hlen & 1U) == 0U &&
+			    zte_hex_to_bytes(h, cfg->huawei_me350_attr7_raw, hlen / 2U))
+				cfg->huawei_me350_attr7_raw_len = (uint8_t)(hlen / 2U);
+		} else {
+			unsigned long v = strtoul(val, NULL, 0);
+
+			if (v <= 0xffUL) {
+				cfg->huawei_ont_image_mode = (uint8_t)v;
+				cfg->huawei_me350_attr7_raw_len = 0U;
+			}
+		}
+	} else if ((!strcmp(key, "huawei_ext_ont2_ability") ||
+		    !strcmp(key, "huawei_me373_attr14")) && *val) {
+		if (!strncasecmp(val, "hex:", 4)) {
+			const char *h = val + 4;
+			size_t hlen = strlen(h);
+
+			if (hlen >= 2U && hlen <= 50U && (hlen & 1U) == 0U &&
+			    zte_hex_to_bytes(h, cfg->huawei_me373_attr14_raw, hlen / 2U))
+				cfg->huawei_me373_attr14_raw_len = (uint8_t)(hlen / 2U);
+		} else {
+			unsigned long v = strtoul(val, NULL, 0);
+
+			if (v <= 0xffffUL) {
+				cfg->huawei_ext_ont2_ability = (uint16_t)v;
+				cfg->huawei_me373_attr14_raw_len = 0U;
+			}
+		}
 	} else if ((!strcmp(key, "oam_operator") || !strcmp(key, "operator") ||
 		    !strcmp(key, "profile") || !strcmp(key, "oam_profile")) && *val) {
 		snprintf(cfg->oam_profile, sizeof(cfg->oam_profile), "%s", val);

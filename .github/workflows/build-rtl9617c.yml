@@ -282,7 +282,7 @@ jobs:
           TITLE="OpenONU RTL9617C Fleet (Linux 7.4 Final FIT .itb) - $(date -u +%Y-%m-%d)"
           cat << 'NOTES' > release_notes.md
           ### OpenONU RTL9617C Firmware Build Summary
-          - **Kernel**: **Linux 7.4 Final** (`linux-7.4.tar.xz`, upgraded from 7.4-rc6; all platform drivers & patches ported from `lyq1996/rtl9617c-openwrt` + `crysister/rtl9617c-immortalwrt`)
+          - **Kernel**: **Linux 7.4 Final (`uname -r = 7.4.0`)** (`linux-7.4.tar.xz`, ported from `lyq1996/rtl9617c-openwrt` + `crysister/rtl9617c-immortalwrt`; 3-segment `KERNELRELEASE=7.4.0` fixes `honk-core` / Aya eBPF `netkit` TCX & cgroup BPF link attachment on Linux 7.4)
           - **NEW: DAE v2.1.3 + Detached CO-RE BTF (`vmlinux-btf`) + Honk v0.1.0-beta.8 (`.apk`)**:
             - Baked **`dae` v2.1.3** + **`luci-app-dae`** + **`luci-lib-daeuniverse`** + detached CO-RE BTF (**`vmlinux-btf`** at `/usr/lib/debug/boot/vmlinux*`, ~220 KiB) + ALL eBPF/NFQUEUE/TPROXY/Socket/TUN kernel modules directly into every `.itb` while keeping uncompressed kernel `Image < 16 MiB` and every `.itb < 48 MiB` (strict Plan A U-Boot safety!).
             - Because RTL9617C U-Boot enforces a hard 48 MiB FIT ceiling, **`honk` v0.1.0-beta.8** (with embedded `doona` UI + Clash/Native API), **`luci-app-honk`**, and **`tailscale`** are compiled and attached directly to this Release as standalone `.apk` packages for instant 1-command installation onto the writable UBIFS `rootfs_data` overlay (`apk add --allow-untrusted honk-*.apk luci-app-honk-*.apk` / `apk add --allow-untrusted tailscale-*.apk`) — zero extra dependencies needed!

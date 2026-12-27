@@ -8,7 +8,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=honk
 PKG_VERSION:=0.1.0_beta8
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 HONK_TAG:=v0.1.0-beta.8
 PKG_SOURCE:=honk-core-$(HONK_TAG)-aarch64-unknown-linux-musl-full.tar.gz

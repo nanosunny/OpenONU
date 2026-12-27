@@ -197,10 +197,18 @@ static int is_mtk_eeprom_magic(const uint8_t *buf, size_t len)
 {
 	if (len < 4)
 		return 0;
-	/* MT7916 = 0x7916 (16 79), MT7915 = 0x7915 (15 79), MT7981/7986 variants */
+	/* MT7916 = 0x7916, MT7915 = 0x7915, MT7981/7986, MT7993 = 0x7993 */
 	return (buf[1] == 0x79 &&
 		(buf[0] == 0x16 || buf[0] == 0x15 ||
-		 buf[0] == 0x81 || buf[0] == 0x86));
+		 buf[0] == 0x81 || buf[0] == 0x86 ||
+		 buf[0] == 0x93));
+}
+
+static size_t mtk_eeprom_export_len(const uint8_t *buf, size_t len)
+{
+	if (len >= 7680 && buf[1] == 0x79 && buf[0] == 0x93)
+		return 7680;
+	return 4096;
 }
 
 static uint8_t *slurp_fd_readonly(int fd, size_t *out_len)
@@ -439,12 +447,14 @@ static uint8_t *extract_jffs2_file(const uint8_t *buf, size_t len,
 			const uint8_t *payload = (const uint8_t *)(ri + 1);
 
 			if (ri->ino == target_ino &&
-			    sizeof(*ri) + ri->csize <= un->totlen &&
+			    un->totlen >= sizeof(*ri) &&
+			    ri->csize <= un->totlen - sizeof(*ri) &&
 			    jffs2_crc32(ri, sizeof(*ri) - 8) == ri->node_crc &&
 			    (ri->csize == 0 ||
 			     jffs2_crc32(payload, ri->csize) == ri->data_crc) &&
 			    ri->isize <= MAX_CALDATA_BYTES &&
-			    ri->offset + ri->dsize <= MAX_CALDATA_BYTES) {
+			    ri->offset <= MAX_CALDATA_BYTES &&
+			    ri->dsize <= MAX_CALDATA_BYTES - ri->offset) {
 				if (frag_cnt == frag_cap) {
 					size_t nc = frag_cap ? frag_cap * 2 : 64;
 					struct inode_frag *nf =
@@ -515,7 +525,7 @@ static uint8_t *extract_jffs2_file(const uint8_t *buf, size_t len,
 
 		if (dlen == 0 || f->offset >= file_size)
 			continue;
-		if (f->offset + dlen > file_size)
+		if (dlen > file_size - f->offset)
 			dlen = file_size - f->offset;
 
 		switch (f->compr) {
@@ -658,7 +668,7 @@ static int parse_tagh0201_mac(const uint8_t *buf, size_t len, uint8_t mac_out[6]
 		    (val[0] | val[1] | val[2] | val[3] | val[4] | val[5]) != 0U) {
 			memcpy(mac_out, val, 6);
 			have_primary = 1;
-		} else if (tag == 32769U && vlen >= 6U &&
+		} else if ((tag == 32769U || tag == 257U) && !have_alt && vlen >= 6U &&
 			   (val[0] & 0x01U) == 0U &&
 			   (val[0] | val[1] | val[2] | val[3] | val[4] | val[5]) != 0U) {
 			memcpy(alt_mac, val, 6);
@@ -880,6 +890,7 @@ static int read_board_factory_mac(const char *param_override,
 {
 	static const char * const param_mtds[] = {
 		"parameter tags",
+		"parameter-tags",
 		"parameter_tags",
 		"tagparam",
 		"wlan",
@@ -1087,6 +1098,161 @@ static int write_atomic(const char *out_path, const uint8_t *data, size_t len)
 	return 0;
 }
 
+/*
+ * Recovery path for ZTE OEM "caldata" nodes that were zeroed/truncated by a
+ * cross-flash or factory reset: extract_jffs2_file() intentionally discards
+ * all older fragments once it encounters a trailing isize==0/dsize==0
+ * truncation node.  On affected ZTE F7615TV3 / F7615MV3 boards the original
+ * factory MT7916 EEPROM still survives as the earliest CRC-verified inode
+ * fragment (version 2, offset 0) of the same file in the read-only "usercfg"
+ * partition, while "wlan" was wiped to 0xFF.
+ *
+ * Walk every CRC-verified inode fragment for the target file and return the
+ * highest-version valid MTK EEPROM (>= 4096 B, magic 0x7916/0x7915 and
+ * non-trivial calibration contents) without writing to flash.
+ */
+static uint8_t *extract_jffs2_valid_eeprom(const uint8_t *buf, size_t len,
+					   const char *target_name,
+					   size_t *out_size)
+{
+	size_t pos = 0, name_len = strlen(target_name);
+	uint32_t best_dirent_ver = 0, target_ino = 0, best_ver = 0;
+	int has_best = 0;
+	uint8_t *found = NULL;
+	size_t found_len = 0;
+
+	while (pos + sizeof(struct jffs2_unknown_node) <= len) {
+		const struct jffs2_unknown_node *un =
+			(const struct jffs2_unknown_node *)(buf + pos);
+		uint32_t step;
+
+		if (un->magic != JFFS2_MAGIC_BITMASK) {
+			pos += 4;
+			continue;
+		}
+		if (un->totlen < sizeof(*un) || pos + un->totlen > len ||
+		    jffs2_crc32(un, 8) != un->hdr_crc) {
+			pos += 4;
+			continue;
+		}
+		if (un->nodetype == JFFS2_NODETYPE_DIRENT &&
+		    un->totlen >= sizeof(struct jffs2_raw_dirent)) {
+			const struct jffs2_raw_dirent *rd =
+				(const struct jffs2_raw_dirent *)(buf + pos);
+			const char *nm = (const char *)(rd + 1);
+
+			if (sizeof(*rd) + rd->nsize <= un->totlen &&
+			    jffs2_crc32(rd, sizeof(*rd) - 8) == rd->node_crc &&
+			    jffs2_crc32(nm, rd->nsize) == rd->name_crc &&
+			    rd->ino != 0 && rd->nsize == name_len &&
+			    memcmp(nm, target_name, name_len) == 0 &&
+			    rd->version >= best_dirent_ver) {
+				best_dirent_ver = rd->version;
+				target_ino = rd->ino;
+			}
+		}
+		step = (un->totlen + 3U) & ~3U;
+		pos += step ? step : 4;
+	}
+
+	if (target_ino == 0)
+		return NULL;
+
+	pos = 0;
+	while (pos + sizeof(struct jffs2_unknown_node) <= len) {
+		const struct jffs2_unknown_node *un =
+			(const struct jffs2_unknown_node *)(buf + pos);
+		uint32_t step;
+
+		if (un->magic != JFFS2_MAGIC_BITMASK) {
+			pos += 4;
+			continue;
+		}
+		if (un->totlen < sizeof(*un) ||
+		    pos + un->totlen > len ||
+		    jffs2_crc32(un, 8) != un->hdr_crc) {
+			pos += 4;
+			continue;
+		}
+		if (un->nodetype == JFFS2_NODETYPE_INODE &&
+		    un->totlen >= sizeof(struct jffs2_raw_inode)) {
+			const struct jffs2_raw_inode *ri =
+				(const struct jffs2_raw_inode *)(buf + pos);
+			const uint8_t *payload = (const uint8_t *)(ri + 1);
+			uint32_t dsize = ri->dsize;
+			uint8_t *tmp;
+			uLongf dest_len;
+			size_t k, nonzero = 0;
+			int ok = 0;
+
+			if (ri->ino != target_ino ||
+			    (has_best && ri->version < best_ver) ||
+			    ri->csize > un->totlen - sizeof(*ri) ||
+			    jffs2_crc32(ri, sizeof(*ri) - 8) != ri->node_crc ||
+			    (ri->csize != 0 &&
+			     jffs2_crc32(payload, ri->csize) != ri->data_crc) ||
+			    dsize < 4096 || dsize > MAX_CALDATA_BYTES ||
+			    ri->offset != 0 || ri->isize < dsize ||
+			    ri->isize > MAX_CALDATA_BYTES)
+				goto next_node;
+
+			tmp = malloc(dsize);
+			if (!tmp)
+				goto next_node;
+
+			switch (ri->compr) {
+			case JFFS2_COMPR_NONE:
+				if (ri->csize >= dsize) {
+					memcpy(tmp, payload, dsize);
+					ok = 1;
+				}
+				break;
+			case JFFS2_COMPR_RTIME:
+				if (jffs2_rtime_decompress(payload, tmp,
+							   ri->csize, dsize) == 0)
+					ok = 1;
+				break;
+			case JFFS2_COMPR_ZLIB:
+				dest_len = dsize;
+				if (uncompress(tmp, &dest_len, payload,
+					       ri->csize) == Z_OK &&
+				    dest_len >= dsize)
+					ok = 1;
+				break;
+			default:
+				break;
+			}
+
+			if (ok && is_mtk_eeprom_magic(tmp, dsize)) {
+				for (k = 0; k < dsize; k++) {
+					if (tmp[k] != 0U)
+						nonzero++;
+				}
+				/* Reject an all-zero stub with only a magic prefix */
+				if (nonzero > 64) {
+					free(found);
+					found = tmp;
+					found_len = dsize;
+					best_ver = ri->version;
+					has_best = 1;
+					goto next_node;
+				}
+			}
+			free(tmp);
+		}
+next_node:
+		step = (un->totlen + 3U) & ~3U;
+		pos += step ? step : 4;
+	}
+
+	if (found) {
+		*out_size = found_len;
+		printf("zte-wlan-caldata: recovered factory EEPROM from truncated JFFS2 %s (%zu bytes, id=0x%02x%02x)\n",
+		       target_name, found_len, found[1], found[0]);
+	}
+	return found;
+}
+
 static int extract_from_part_buf(uint8_t *part_buf, size_t part_len,
 				 const char *src_desc,
 				 const char *jffs2_name,
@@ -1132,9 +1298,11 @@ static int extract_from_part_buf(uint8_t *part_buf, size_t part_len,
 			}
 		}
 		if (ret == 0 && mt76_eeprom_path) {
-			if (write_atomic(mt76_eeprom_path, part_buf, 4096) == 0) {
-				printf("zte-wlan-caldata: extracted mt76 4K EEPROM from %s (id=0x%02x%02x) -> %s\n",
-				       src_desc, part_buf[1], part_buf[0], mt76_eeprom_path);
+			size_t exp_len = mtk_eeprom_export_len(part_buf, cal_len);
+
+			if (write_atomic(mt76_eeprom_path, part_buf, exp_len) == 0) {
+				printf("zte-wlan-caldata: extracted mt76 %zuB EEPROM from %s (id=0x%02x%02x) -> %s\n",
+				       exp_len, src_desc, part_buf[1], part_buf[0], mt76_eeprom_path);
 			} else {
 				ret = 1;
 			}
@@ -1147,6 +1315,32 @@ static int extract_from_part_buf(uint8_t *part_buf, size_t part_len,
 	if (!cal_buf && strcmp(jffs2_name, "MT7916_EEPROM.bin") != 0)
 		cal_buf = extract_jffs2_file(part_buf, part_len,
 					     "MT7916_EEPROM.bin", &cal_len);
+	if (!cal_buf && strcmp(jffs2_name, "MT7916_EEPROM_bak.bin") != 0)
+		cal_buf = extract_jffs2_file(part_buf, part_len,
+					     "MT7916_EEPROM_bak.bin", &cal_len);
+	if (!cal_buf && strcmp(jffs2_name, "caldata") != 0)
+		cal_buf = extract_jffs2_file(part_buf, part_len,
+					     "caldata", &cal_len);
+
+	/* Case 3: recover factory EEPROM from a zeroed/truncated JFFS2 file */
+	if (!cal_buf || cal_len < 4096 || !is_mtk_eeprom_magic(cal_buf, cal_len)) {
+		free(cal_buf);
+		cal_buf = NULL;
+		cal_len = 0;
+		cal_buf = extract_jffs2_valid_eeprom(part_buf, part_len,
+						     jffs2_name, &cal_len);
+		if (!cal_buf && strcmp(jffs2_name, "MT7916_EEPROM.bin") != 0)
+			cal_buf = extract_jffs2_valid_eeprom(part_buf, part_len,
+							     "MT7916_EEPROM.bin",
+							     &cal_len);
+		if (!cal_buf && strcmp(jffs2_name, "MT7916_EEPROM_bak.bin") != 0)
+			cal_buf = extract_jffs2_valid_eeprom(part_buf, part_len,
+							     "MT7916_EEPROM_bak.bin",
+							     &cal_len);
+		if (!cal_buf && strcmp(jffs2_name, "caldata") != 0)
+			cal_buf = extract_jffs2_valid_eeprom(part_buf, part_len,
+							     "caldata", &cal_len);
+	}
 
 	if (!cal_buf || cal_len < 4096 || !is_mtk_eeprom_magic(cal_buf, cal_len)) {
 		free(cal_buf);
@@ -1165,9 +1359,11 @@ static int extract_from_part_buf(uint8_t *part_buf, size_t part_len,
 		}
 	}
 	if (ret == 0 && mt76_eeprom_path) {
-		if (write_atomic(mt76_eeprom_path, cal_buf, 4096) == 0) {
-			printf("zte-wlan-caldata: extracted mt76 4K EEPROM from JFFS2 %s in %s (id=0x%02x%02x) -> %s\n",
-			       jffs2_name, src_desc, cal_buf[1], cal_buf[0], mt76_eeprom_path);
+		size_t exp_len = mtk_eeprom_export_len(cal_buf, cal_len);
+
+		if (write_atomic(mt76_eeprom_path, cal_buf, exp_len) == 0) {
+			printf("zte-wlan-caldata: extracted mt76 %zuB EEPROM from JFFS2 %s in %s (id=0x%02x%02x) -> %s\n",
+			       exp_len, jffs2_name, src_desc, cal_buf[1], cal_buf[0], mt76_eeprom_path);
 		} else {
 			ret = 1;
 		}
@@ -1183,6 +1379,8 @@ int main(int argc, char **argv)
 		"wlan",
 		"wlan_ext",
 		"usercfg",
+		"caldata",
+		"parameter tags",
 	};
 	const char *in_path = NULL;
 	const char *param_path = NULL;

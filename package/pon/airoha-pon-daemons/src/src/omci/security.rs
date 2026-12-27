@@ -73,11 +73,20 @@ pub fn select_crypto_and_mode(
     olt_vendor_id: &str,
 ) -> (ChallengeRowMode, EnhancedCrypto) {
     let cap = parse_olt_crypto_caps(attr1);
-    if (cap & 0x02) != 0 && ((cap & 0x01) == 0 || olt_vendor_id.eq_ignore_ascii_case("HWTC")) {
-        return (ChallengeRowMode::Itu16, EnhancedCrypto::HmacSha256);
-    }
     if olt_vendor_id.eq_ignore_ascii_case("ZTEG") {
+        if (cap & 0x02) != 0 && (cap & 0x01) == 0 {
+            return (ChallengeRowMode::Itu16, EnhancedCrypto::HmacSha256);
+        }
         return (ChallengeRowMode::Zte17, EnhancedCrypto::AesCmac128);
+    }
+    /*
+     * ITU-T G.988 §9.13.11 selects the strongest mutually supported algorithm.
+     * Huawei MA5800 OLTs advertise 0x03 (AES-CMAC-128 | HMAC-SHA-256) and run
+     * ME 332 Step 1 before writing OLT-G (class 131), so olt_vendor_id is still
+     * empty here. Prefer HMAC-SHA-256 whenever bit 2 (0x02) is advertised.
+     */
+    if (cap & 0x02) != 0 {
+        return (ChallengeRowMode::Itu16, EnhancedCrypto::HmacSha256);
     }
     (ChallengeRowMode::Itu16, EnhancedCrypto::AesCmac128)
 }
@@ -419,14 +428,27 @@ mod tests {
             select_crypto_and_mode(&attr1_cmac, "HWTC"),
             (ChallengeRowMode::Itu16, EnhancedCrypto::AesCmac128)
         );
+        assert_eq!(
+            select_crypto_and_mode(&attr1_cmac, ""),
+            (ChallengeRowMode::Itu16, EnhancedCrypto::AesCmac128)
+        );
         let mut attr1_both = [0u8; 16];
         attr1_both[15] = 0x03;
         assert_eq!(
             select_crypto_and_mode(&attr1_both, "HWTC"),
             (ChallengeRowMode::Itu16, EnhancedCrypto::HmacSha256)
         );
+        /* Huawei OLTs run ME 332 Step 1 before setting OLT-G (131), so vendor is empty. */
+        assert_eq!(
+            select_crypto_and_mode(&attr1_both, ""),
+            (ChallengeRowMode::Itu16, EnhancedCrypto::HmacSha256)
+        );
         assert_eq!(
             select_crypto_and_mode(&attr1_cmac, "ZTEG"),
+            (ChallengeRowMode::Zte17, EnhancedCrypto::AesCmac128)
+        );
+        assert_eq!(
+            select_crypto_and_mode(&attr1_both, "ZTEG"),
             (ChallengeRowMode::Zte17, EnhancedCrypto::AesCmac128)
         );
     }
