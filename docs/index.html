@@ -550,16 +550,277 @@
       border-top: 1px solid var(--border);
     }
 
-    /* Safety Alert */
+    /* Safety Alert & Guide */
+    .alert-danger, .alert-warn, .alert-info {
+      padding: 16px 20px;
+      border-radius: 15px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+    }
     .alert-danger {
-      padding: 20px 22px;
-      border-radius: 16px;
       background: var(--danger-bg);
       border: 1px solid var(--danger-border);
       color: var(--danger-text);
-      margin-bottom: 18px;
     }
-    .alert-danger strong { color: var(--text); }
+    .alert-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+    .alert-info {
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--text);
+    }
+    .alert-danger strong, .alert-warn strong, .alert-info strong { color: var(--text); }
+
+    .guide-btn {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--brand-border);
+      background: var(--brand-soft);
+      color: var(--brand-text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .guide-btn:hover {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .guide-panel {
+      margin-top: 16px;
+      padding: 24px;
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+    }
+    .guide-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .guide-meta-bar h3 { margin: 0; font-size: 1.24rem; font-weight: 800; }
+    .guide-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .guide-link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--brand-text);
+      font-size: 0.78rem;
+      font-weight: 650;
+    }
+    .guide-link-pill:hover { border-color: var(--brand); }
+
+    .guide-steps {
+      display: grid;
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .step-card {
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+    }
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .step-num {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .step-card h4 { margin: 0; font-size: 1rem; font-weight: 750; }
+    .step-card p, .step-card li { color: var(--text-2); font-size: 0.9rem; }
+    .step-card ul, .step-card ol { margin: 6px 0 6px 18px; padding: 0; }
+    .step-card li { margin: 4px 0; }
+
+    .code-wrap {
+      position: relative;
+      margin: 10px 0 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: rgba(8, 10, 16, 0.88);
+      overflow: hidden;
+    }
+    :root[data-theme="light"] .code-wrap { background: #141926; }
+    .code-wrap pre {
+      margin: 0;
+      padding: 12px 72px 12px 14px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #e6eeff;
+      white-space: pre;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      cursor: pointer;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.10);
+      color: #eef3ff;
+      font-size: 0.74rem;
+      font-weight: 650;
+      transition: background 0.15s ease;
+    }
+    .copy-btn:hover { background: var(--brand); border-color: var(--brand); }
+
+    .model-chip-box {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .model-chip-title {
+      font-size: 0.85rem;
+      font-weight: 750;
+      color: var(--text-2);
+      margin-bottom: 10px;
+    }
+    .model-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .model-chip {
+      cursor: pointer;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .model-chip:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      color: var(--brand-text);
+    }
+
+    .mini-table-wrap {
+      margin: 12px 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      background: var(--bg-card);
+    }
+    .mini-table-wrap table { min-width: 560px; font-size: 0.83rem; }
+    .mini-table-wrap th, .mini-table-wrap td { padding: 8px 11px; }
+
+    /* Per-Device Flashing Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(5, 8, 15, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 920px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 22px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { margin: 4px 0 4px; font-size: 1.2rem; font-weight: 800; }
+    .modal-sub { font-size: 0.84rem; color: var(--text-2); }
+    .modal-close {
+      cursor: pointer;
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 1.15rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { background: var(--danger-bg); border-color: var(--danger-border); }
+    .modal-body {
+      padding: 20px 22px 24px;
+      overflow-y: auto;
+    }
+    .modal-kv {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kv-item {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+    .kv-item span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
 
     /* Footer */
     footer {
@@ -586,6 +847,8 @@
     @media (max-width: 540px) {
       .kpi-grid, .fir-chips { grid-template-columns: 1fr; }
       .fir-spotlight { padding: 20px 18px; }
+      .guide-panel { padding: 16px; }
+      .modal-body { padding: 16px; }
     }
   </style>
 </head>
@@ -758,6 +1021,7 @@
               <th data-i18n="th_model">品牌与机型</th>
               <th data-i18n="th_profile">编译 Profile</th>
               <th data-i18n="th_spec">硬件规格与特性</th>
+              <th data-i18n="th_guide">刷机指南</th>
             </tr>
           </thead>
           <tbody id="deviceTbody"></tbody>
@@ -797,25 +1061,35 @@
       </div>
     </section>
 
-    <!-- Safety & Quick Guide -->
+    <!-- Comprehensive Per-Platform & Per-Device Flashing Guides -->
     <section id="guide">
       <div class="sec-head">
         <div>
-          <h2 data-i18n="guide_title">刷机安全须知与快速上手</h2>
-          <p data-i18n="guide_sub">刷机前请务必阅读以下关键注意事项，保护原厂光模块校准数据</p>
+          <h2 data-i18n="guide_title">全平台 46 款光猫详细刷机指南</h2>
+          <p data-i18n="guide_sub">严格依据各平台上游官方教程整理，含免拆机工具、TTL/TFTP、U-Boot 环境变量、校准分区备份与救砖回退；也可在上方机型表点击任意机型查看单机精确步骤</p>
         </div>
       </div>
       <div class="alert-danger" data-i18n="safety_warn">
-        <strong>⚠️ 刷机红线警告：</strong>刷机前务必完整备份原机光模块校准与身份分区（如 <code>bosa</code>、<code>ri</code>、<code>factory</code>、<code>reservearea</code>、<code>parameter tags</code>、<code>wlan</code>、<code>usercfg</code>）。严禁跨芯片/跨机型混刷固件或 U-Boot！从 ImmortalWrt（<code>opkg</code>）迁移至 OpenONU（<code>apk</code>）时请务必执行 <code>sysupgrade -n</code> 不保留旧配置。
+        <strong>⚠️ 刷机红线警告：</strong>刷机前务必完整备份原机光模块校准与身份分区（如 <code>bosa</code>、<code>ri</code>、<code>factory</code>、<code>reservearea</code>、<code>parameter tags</code>、<code>wlan</code>、<code>usercfg</code>、<code>art</code>）。严禁跨芯片/跨机型混刷固件或 U-Boot！TTL 串口必须使用 <strong>3.3V 电平且只接 TX / RX / GND（严禁接 VCC）</strong>，参数 <code>115200 8N1</code> 无流控。从 ImmortalWrt（<code>opkg</code>）迁移至 OpenONU（<code>apk</code>）时请务必执行 <code>sysupgrade -n</code> 不保留旧配置。
       </div>
-      <div class="plat-grid">
+
+      <div class="tabs" id="guideTabs" role="tablist">
+        <button class="tab active" data-gplat="airoha" type="button">Airoha AN7581 / AN7583 (17)</button>
+        <button class="tab" data-gplat="rtl9617c" type="button">Realtek RTL9617C (10)</button>
+        <button class="tab" data-gplat="zte" type="button">ZTE ZX279133 / ZX279132 (17)</button>
+        <button class="tab" data-gplat="zx279128" type="button">ZTE ZX279128 (1)</button>
+        <button class="tab" data-gplat="bcmbca" type="button">Broadcom BCM685xx (1)</button>
+      </div>
+      <div class="guide-panel" id="guidePanel"></div>
+
+      <div class="plat-grid" style="margin-top:20px;">
         <div class="card">
           <h3 data-i18n="g1_t">1. 核对机型与 SHA256</h3>
-          <p data-i18n="g1_d">在对应平台的 Release 下载页面核对 <code>SHA256SUMS.txt</code>，确保 Profile 与设备完全匹配（注意 AN7581 常规版本与 <code>-usb-sfp</code> 改机版本的区别）。</p>
+          <p data-i18n="g1_d">在对应平台的 Release 下载页面核对 <code>SHA256SUMS.txt</code>，确保 Profile 与设备完全匹配（注意 AN7581 常规版本与 <code>-usb-sfp</code> 改机版本、RTL9617C FPGA 与 ASIC 版本、ZTE 运营商 <code>vid</code> 批次的区别）。</p>
         </div>
         <div class="card">
-          <h3 data-i18n="g2_t">2. 首次登录与网络配置</h3>
-          <p data-i18n="g2_d">刷入重启后访问 <code>https://192.168.1.1</code>，按需配置 PON 注册参数（LOID / SN / 密码）、PPPoE 拨号或原生硬件加速桥接模式。</p>
+          <h3 data-i18n="g2_t">2. 首次登录、PON 注册与 DAE/Honk</h3>
+          <p data-i18n="g2_d">刷入重启后访问 <code>https://192.168.1.1</code>（用户名 <code>root</code>，默认空密码），按需配置 PON 注册参数（LOID / SN / 密码）、PPPoE 或原生硬件加速桥接；<code>dae</code> 与 <code>honk</code>（内置 <code>doona</code> 面板 <code>:9527</code>）共用 <code>dae0</code> 不可同时运行，LuCI 切换时自动互斥。</p>
         </div>
         <div class="card">
           <h3 data-i18n="g3_t">3. 搭配姊妹项目 OpenFIR</h3>
@@ -824,6 +1098,21 @@
       </div>
     </section>
   </main>
+
+  <!-- Per-Device Detailed Flashing Guide Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <span class="tag t-airoha" id="modalBadge" style="margin-bottom:4px;"></span>
+          <h3 id="modalTitle"></h3>
+          <div class="modal-sub" id="modalSub"></div>
+        </div>
+        <button class="modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
 
   <footer>
     <div class="container footer-inner">
@@ -843,63 +1132,225 @@
   <script>
     const DEVICES = [
       // Airoha AN7581 (14)
-      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-MD (UBI)", prof: "nokia_xg-040g-md-ubi", zh: "未改机 MD 首选 · 1×2.5G (EN8811H) + 3×GE · 满血 USB 3.0 · EN7572 PON · SkyHigh NAND 修复", en: "Standard MD · 1×2.5G (EN8811H) + 3×GE · Fixed USB 3.0 · EN7572 PON · SkyHigh NAND fix" },
-      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-MD (USB-SFP)", prof: "nokia_xg-040g-md-ubi-usb-sfp", zh: "硬件改机版 · USB 3.0 SerDes 复用为第二路 2.5G lan5（USB 降为 2.0）", en: "Hardware mod · Reallocates USB 3.0 SerDes to 2.5G lan5 (USB 2.0)" },
-      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-TF (UBI)", prof: "nokia_xg-040g-tf-ubi", zh: "1×2.5G + 3×GE · 满血 USB 3.0 · EN7572 PON · 原生 L2B 桥接加速", en: "1×2.5G + 3×GE · Fixed USB 3.0 · EN7572 PON · Native L2B bridge offload" },
-      { p: "airoha", tag: "AN7581", model: "Gemtek XG2010G", prof: "gemtek_xg2010g", zh: "2×10G (RTL8261N) + 1×2.5G (EN8811H) + 1×GE · EN7572 PON", en: "2×10G (RTL8261N) + 1×2.5G (EN8811H) + 1×GE · EN7572 PON" },
-      { p: "airoha", tag: "AN7581", model: "FiberHome HG5382A", prof: "fiberhome_hg5382a", zh: "平行 NAND · MaxLinear 2.5G · paged-bosa · 原生 L2B 桥接 PPPoE 加速", en: "Parallel NAND · MaxLinear 2.5G · paged-bosa · Native L2B bridged PPPoE offload" },
-      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CT)", prof: "fiberhome_hg5585f-ct", zh: "电信版 · MT7916 Wi-Fi 6 · 2.5G · 满血 USB 3.0 · 组播 GEM 门控", en: "China Telecom · MT7916 Wi-Fi 6 · 2.5G · Fixed USB 3.0 · Multicast GEM gate" },
-      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CU)", prof: "fiberhome_hg5585f-cu", zh: "联通版 · MT7916 Wi-Fi 6 · 2.5G · 满血 USB 3.0 · 组播 GEM 门控", en: "China Unicom · MT7916 Wi-Fi 6 · 2.5G · Fixed USB 3.0 · Multicast GEM gate" },
-      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CT USB-SFP)", prof: "fiberhome_hg5585f-ct-usb-sfp", zh: "电信改机版 · MT7916 · USB 3.0 SerDes 复用为 2.5G lan5", en: "CT mod · MT7916 · USB 3.0 SerDes routed to 2.5G lan5" },
-      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CU USB-SFP)", prof: "fiberhome_hg5585f-cu-usb-sfp", zh: "联通改机版 · MT7916 · USB 3.0 SerDes 复用为 2.5G lan5", en: "CU mod · MT7916 · USB 3.0 SerDes routed to 2.5G lan5" },
-      { p: "airoha", tag: "AN7581", model: "FiberHome AN4475-G2", prof: "fiberhome_an4475-g2", zh: "2 MiB factory UBI · PCA953x 灯控 · Realtek/Motorcomm PHY · USB 3.0", en: "2 MiB factory UBI · PCA953x LEDs · Realtek/Motorcomm PHY · USB 3.0" },
-      { p: "airoha", tag: "AN7581", model: "ZNXT ZN504XG-D", prof: "znxt_zn504xg-d", zh: "1×2.5G (EN8811H) + 3×GE · EN7572 PON", en: "1×2.5G (EN8811H) + 3×GE · EN7572 PON" },
-      { p: "airoha", tag: "AN7581", model: "ZNXT ZN515XG-D", prof: "znxt_zn515xg-d", zh: "MT7916 Wi-Fi 6 + 内置校准 EEPROM · 1×2.5G · USB 3.0 · EN7572 PON", en: "MT7916 Wi-Fi 6 + cal EEPROM · 1×2.5G · USB 3.0 · EN7572 PON" },
-      { p: "airoha", tag: "AN7581", model: "UnionMan UNG00A", prof: "unionman_ung00a", zh: "1×2.5G (EN8811H) + 3×GE · EN7572 PON", en: "1×2.5G (EN8811H) + 3×GE · EN7572 PON" },
-      { p: "airoha", tag: "AN7581", model: "H3C HM2004-DU", prof: "h3c_hm2004-du", zh: "FTTR 主网关 · MT7916 Wi-Fi 6 · 1×2.5G · USB 3.0 · 1 MiB factory", en: "FTTR gateway · MT7916 Wi-Fi 6 · 1×2.5G · USB 3.0 · 1 MiB factory" },
+      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-MD (UBI)", prof: "nokia_xg-040g-md-ubi", zh: "未改机 MD 首选 · 1×2.5G (EN8811H) + 3×GE · 满血 USB 3.0 · EN7572 PON · SkyHigh NAND 修复", en: "Standard MD · 1×2.5G (EN8811H) + 3×GE · Fixed USB 3.0 · EN7572 PON · SkyHigh NAND fix",
+        g: { tr: "airoha-ubi", ub: "xg-040g-md", flash: "SPI-NAND", bak: "bosa, ri", vol: "bosa / ri", conv: "none", ext: ".itb",
+          nz: "未硬件改机的标准 XG-040G-MD 请选此固件；已内置 SkyHigh SPI-NAND 伪位反转修复与满血 USB 3.0。",
+          ne: "Use this profile for unmodified XG-040G-MD units; includes SkyHigh SPI-NAND premature-ready fix and full USB 3.0." } },
+      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-MD (USB-SFP)", prof: "nokia_xg-040g-md-ubi-usb-sfp", zh: "硬件改机版 · USB 3.0 SerDes 复用为第二路 2.5G lan5（USB 降为 2.0）", en: "Hardware mod · Reallocates USB 3.0 SerDes to 2.5G lan5 (USB 2.0)",
+        g: { tr: "airoha-ubi", ub: "xg-040g-md", flash: "SPI-NAND", bak: "bosa, ri", vol: "bosa / ri", conv: "none", ext: ".itb",
+          nz: "⚠️ 仅限硬件飞线/转接 USB 3.0 SerDes 为第二路 2.5G (lan5) 的改机版！未改机请刷标准 nokia_xg-040g-md-ubi。",
+          ne: "⚠️ ONLY for hardware-modded units routing USB 3.0 SerDes to a second 2.5G port (lan5); USB drops to 2.0." } },
+      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-TF (UBI)", prof: "nokia_xg-040g-tf-ubi", zh: "1×2.5G + 3×GE · 满血 USB 3.0 · EN7572 PON · 原生 L2B 桥接加速", en: "1×2.5G + 3×GE · Fixed USB 3.0 · EN7572 PON · Native L2B bridge offload",
+        g: { tr: "airoha-ubi", ub: "xg-040g-tf", flash: "SPI-NAND", bak: "bosa, ri", vol: "bosa / ri", conv: "none", ext: ".itb",
+          nz: "使用 uboot-an758x 的 xg-040g-tf 目标；原厂 bosa 与 ri 分区直接原样恢复到同名 UBI 卷。",
+          ne: "Use the xg-040g-tf target from uboot-an758x; restore original bosa and ri dumps directly into matching UBI volumes." } },
+      { p: "airoha", tag: "AN7581", model: "Gemtek XG2010G", prof: "gemtek_xg2010g", zh: "2×10G (RTL8261N) + 1×2.5G (EN8811H) + 1×GE · EN7572 PON", en: "2×10G (RTL8261N) + 1×2.5G (EN8811H) + 1×GE · EN7572 PON",
+        g: { tr: "airoha-ubi", ub: "xg2010g", flash: "SPI-NAND", bak: "dsd", vol: "factory", conv: "none", ext: ".itb",
+          nz: "核心校准与身份分区为 dsd，刷机前务必通过 AN758x-Stock2UBI 完整备份，并在新系统恢复写入 factory 卷。",
+          ne: "Original calibration/identity lives in the dsd partition; back it up via AN758x-Stock2UBI and restore it to the UBI factory volume." } },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5382A", prof: "fiberhome_hg5382a", zh: "平行 NAND · MaxLinear 2.5G · paged-bosa · 原生 L2B 桥接 PPPoE 加速", en: "Parallel NAND · MaxLinear 2.5G · paged-bosa · Native L2B bridged PPPoE offload",
+        g: { tr: "airoha-ubi", ub: "hg5382a", flash: "Parallel NAND", bak: "factory", vol: "factory (1 MiB)", conv: "fh", ext: ".itb",
+          nz: "采用 Parallel NAND（并行闪存）；备份原厂 factory 后须使用 pbs05/fiberhome-factory 转换为标准 1 MiB 布局再写入 UBI factory 卷。",
+          ne: "Parallel NAND hardware; convert the backed-up stock factory dump into the 1 MiB layout with pbs05/fiberhome-factory before writing to UBI factory." } },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CT)", prof: "fiberhome_hg5585f-ct", zh: "电信版 · MT7916 Wi-Fi 6 · 2.5G · 满血 USB 3.0 · 组播 GEM 门控", en: "China Telecom · MT7916 Wi-Fi 6 · 2.5G · Fixed USB 3.0 · Multicast GEM gate",
+        g: { tr: "airoha-ubi", ub: "hg5585f-ct", flash: "Parallel NAND", bak: "factory (含 MT7916 EEPROM)", vol: "factory (1 MiB)", conv: "fh", ext: ".itb",
+          nz: "电信版 (CT) 专用，请勿与联通版 (CU) 混刷 U-Boot 或固件；原厂 factory 含 APONCAL 光校准与 MT7916 Wi-Fi 校准，须经 fiberhome-factory 转换后写入。",
+          ne: "China Telecom (CT) variant — do not mix with CU U-Boot/firmware; convert stock factory (APONCAL + MT7916 EEPROM) with fiberhome-factory." } },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CU)", prof: "fiberhome_hg5585f-cu", zh: "联通版 · MT7916 Wi-Fi 6 · 2.5G · 满血 USB 3.0 · 组播 GEM 门控", en: "China Unicom · MT7916 Wi-Fi 6 · 2.5G · Fixed USB 3.0 · Multicast GEM gate",
+        g: { tr: "airoha-ubi", ub: "hg5585f-cu", flash: "Parallel NAND", bak: "factory (含 MT7916 EEPROM)", vol: "factory (1 MiB)", conv: "fh", ext: ".itb",
+          nz: "联通版 (CU) 专用，请勿与电信版 (CT) 混刷；原厂 factory 经 pbs05/fiberhome-factory 转为 1 MiB 镜像后写入 UBI factory 卷。",
+          ne: "China Unicom (CU) variant — keep distinct from CT; convert stock factory via pbs05/fiberhome-factory into the 1 MiB layout." } },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CT USB-SFP)", prof: "fiberhome_hg5585f-ct-usb-sfp", zh: "电信改机版 · MT7916 · USB 3.0 SerDes 复用为 2.5G lan5", en: "CT mod · MT7916 · USB 3.0 SerDes routed to 2.5G lan5",
+        g: { tr: "airoha-ubi", ub: "hg5585f-ct", flash: "Parallel NAND", bak: "factory (含 MT7916 EEPROM)", vol: "factory (1 MiB)", conv: "fh", ext: ".itb",
+          nz: "⚠️ 仅限硬件改机复用 USB 3.0 SerDes 为 2.5G lan5 的电信版 HG5585F！刷机与 factory 转换步骤同 CT 标准版。",
+          ne: "⚠️ ONLY for hardware-modded CT HG5585F routing USB 3.0 SerDes to 2.5G lan5; U-Boot and factory conversion match standard CT." } },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CU USB-SFP)", prof: "fiberhome_hg5585f-cu-usb-sfp", zh: "联通改机版 · MT7916 · USB 3.0 SerDes 复用为 2.5G lan5", en: "CU mod · MT7916 · USB 3.0 SerDes routed to 2.5G lan5",
+        g: { tr: "airoha-ubi", ub: "hg5585f-cu", flash: "Parallel NAND", bak: "factory (含 MT7916 EEPROM)", vol: "factory (1 MiB)", conv: "fh", ext: ".itb",
+          nz: "⚠️ 仅限硬件改机复用 USB 3.0 SerDes 为 2.5G lan5 的联通版 HG5585F！刷机与 factory 转换步骤同 CU 标准版。",
+          ne: "⚠️ ONLY for hardware-modded CU HG5585F routing USB 3.0 SerDes to 2.5G lan5; U-Boot and factory conversion match standard CU." } },
+      { p: "airoha", tag: "AN7581", model: "FiberHome AN4475-G2", prof: "fiberhome_an4475-g2", zh: "2 MiB factory UBI · PCA953x 灯控 · Realtek/Motorcomm PHY · USB 3.0", en: "2 MiB factory UBI · PCA953x LEDs · Realtek/Motorcomm PHY · USB 3.0",
+        g: { tr: "airoha-ubi", ub: "an4475-g2", flash: "SPI-NAND", bak: "mtd9 (fhdata / UBIFS)", vol: "factory (2 MiB AN4-2MiB)", conv: "an4", ext: ".itb",
+          nz: "AN4475-G2 使用 2 MiB AN4-2MiB 校准容器（含 6 张 BOSA 校准表），备份原厂 mtd9 (fhdata) 后使用 AN758X-Factory (qwe3017/h3c-hm2004du-factory) 导出 2 MiB 镜像写入 UBI factory 卷。",
+          ne: "Uses a 2 MiB AN4-2MiB factory layout (6 BOSA calibration tables); back up stock mtd9 (fhdata) and convert with AN758X-Factory before writing to UBI factory." } },
+      { p: "airoha", tag: "AN7581", model: "ZNXT ZN504XG-D", prof: "znxt_zn504xg-d", zh: "1×2.5G (EN8811H) + 3×GE · EN7572 PON", en: "1×2.5G (EN8811H) + 3×GE · EN7572 PON",
+        g: { tr: "airoha-ubi", ub: "zn504xg-d", flash: "SPI-NAND", bak: "reservearea", vol: "factory", conv: "none", ext: ".itb",
+          nz: "备份原厂 reservearea 分区，刷入 OpenONU 后直接在 U-Boot Web 或 LuCI PON board data 恢复写入 factory 卷。",
+          ne: "Back up stock reservearea and write it directly into the UBI factory volume via U-Boot Web or LuCI PON board data." } },
+      { p: "airoha", tag: "AN7581", model: "ZNXT ZN515XG-D", prof: "znxt_zn515xg-d", zh: "MT7916 Wi-Fi 6 + 内置校准 EEPROM · 1×2.5G · USB 3.0 · EN7572 PON", en: "MT7916 Wi-Fi 6 + cal EEPROM · 1×2.5G · USB 3.0 · EN7572 PON",
+        g: { tr: "airoha-ubi", ub: "zn515xg-d", flash: "SPI-NAND", bak: "reservearea (含 MT7916 EEPROM)", vol: "factory", conv: "none", ext: ".itb",
+          nz: "原厂 reservearea 同时包含光模块与 MT7916 Wi-Fi 校准 EEPROM，务必完整备份并写入 OpenONU 的 factory 卷。",
+          ne: "Stock reservearea holds both PON calibration and MT7916 Wi-Fi EEPROM; back it up completely and restore into UBI factory." } },
+      { p: "airoha", tag: "AN7581", model: "UnionMan UNG00A", prof: "unionman_ung00a", zh: "1×2.5G (EN8811H) + 3×GE · EN7572 PON", en: "1×2.5G (EN8811H) + 3×GE · EN7572 PON",
+        g: { tr: "airoha-ubi", ub: "ung00a", flash: "SPI-NAND", bak: "reservearea", vol: "factory", conv: "none", ext: ".itb",
+          nz: "使用 uboot-an758x 的 ung00a 目标；备份原厂 reservearea 后直接写入 UBI factory 卷。",
+          ne: "Use the ung00a target from uboot-an758x; back up stock reservearea and write it directly to UBI factory." } },
+      { p: "airoha", tag: "AN7581", model: "H3C HM2004-DU", prof: "h3c_hm2004-du", zh: "FTTR 主网关 · MT7916 Wi-Fi 6 · 1×2.5G · USB 3.0 · 1 MiB factory", en: "FTTR gateway · MT7916 Wi-Fi 6 · 1×2.5G · USB 3.0 · 1 MiB factory",
+        g: { tr: "airoha-ubi", ub: "hm2004-du", flash: "SPI-NAND", bak: "mtd14 (reservearea) + mtd13 (ubifs1 下行校准)", vol: "factory (1 MiB H3C-1MiB)", conv: "h3c", ext: ".itb",
+          nz: "⚠️ 必须同时备份 mtd14 (reservearea，含 AL-MAC/SN/上行 EN7572 校准/MT7916 EEPROM) 和 mtd13 (ubifs1，含下行 FTTR UX3326 288B 校准)！用 AN758X-Factory 同时载入两分区生成 1 MiB 镜像，再用 ubiupdatevol 写入 UBI factory 卷。",
+          ne: "⚠️ Must back up BOTH mtd14 (reservearea: AL-MAC, SN, upstream PON cal, MT7916 EEPROM) AND mtd13 (ubifs1: downstream UX3326 PON cal)! Combine both into a 1 MiB H3C-1MiB image with AN758X-Factory and write to UBI factory." } },
       // Airoha AN7583 (3)
-      { p: "airoha", tag: "AN7583", model: "Nokia XG-040G-MF (UBI)", prof: "nokia_xg-040g-mf-ubi", zh: "双核 AN7583 · 1×2.5G + 3×GE · 满血 USB 3.0 · 原生 L2B 桥接 PPPoE 加速", en: "Dual-core AN7583 · 1×2.5G + 3×GE · Fixed USB 3.0 · Native L2B bridged PPPoE offload" },
-      { p: "airoha", tag: "AN7583", model: "FiberHome HG5580A / HG5380A", prof: "fiberhome_hg5580a-ubi", zh: "双机通刷 UBI · 1×2.5G (YT8821) + 3×GE · paged-bosa / EN7572", en: "Universal HG5580A/HG5380A UBI · 1×2.5G (YT8821) + 3×GE · paged-bosa / EN7572" },
-      { p: "airoha", tag: "AN7583", model: "VSOL V2902A-S", prof: "vsol_v2902a-s", zh: "1×GE + 1×10G SFP+ · EN7572 XG/XGS-PON · 32 MiB 精简版 (tcboot/tclinux/sysupgrade)", en: "1×GE + 1×10G SFP+ · EN7572 XG/XGS-PON · Lean 32 MiB stock-compatible images" },
+      { p: "airoha", tag: "AN7583", model: "Nokia XG-040G-MF (UBI)", prof: "nokia_xg-040g-mf-ubi", zh: "双核 AN7583 · 1×2.5G + 3×GE · 满血 USB 3.0 · 原生 L2B 桥接 PPPoE 加速", en: "Dual-core AN7583 · 1×2.5G + 3×GE · Fixed USB 3.0 · Native L2B bridged PPPoE offload",
+        g: { tr: "airoha-ubi", ub: "xg-040g-mf", flash: "SPI-NAND", bak: "bosa, ri", vol: "bosa / ri", conv: "none", ext: ".itb",
+          nz: "AN7583 双核架构，务必选用 uboot-an758x 的 xg-040g-mf（切勿与 AN7581 的 MD/TF 混刷）；bosa 与 ri 写入同名 UBI 卷。",
+          ne: "Dual-core AN7583 — use xg-040g-mf from uboot-an758x (never mix with AN7581 MD/TF); restore bosa and ri to matching UBI volumes." } },
+      { p: "airoha", tag: "AN7583", model: "FiberHome HG5580A / HG5380A", prof: "fiberhome_hg5580a-ubi", zh: "双机通刷 UBI · 1×2.5G (YT8821) + 3×GE · paged-bosa / EN7572", en: "Universal HG5580A/HG5380A UBI · 1×2.5G (YT8821) + 3×GE · paged-bosa / EN7572",
+        g: { tr: "airoha-hg5580a", ub: "an7583-fiberhome-hg5580a", flash: "256 MiB SPI-NAND", bak: "factory (0xe700000 5 MiB), bootloader, bootflag, KernelA/RootfsA", vol: "apps (104 MiB UBI)", conv: "none", ext: ".itb" } },
+      { p: "airoha", tag: "AN7583", model: "VSOL V2902A-S", prof: "vsol_v2902a-s", zh: "1×GE + 1×10G SFP+ · EN7572 XG/XGS-PON · 32 MiB 精简版 (tcboot/tclinux/sysupgrade)", en: "1×GE + 1×10G SFP+ · EN7572 XG/XGS-PON · Lean 32 MiB stock-compatible images",
+        g: { tr: "airoha-vsol", ub: "tcboot.bin (OpenWrt U-Boot 2026)", flash: "128 MiB SPI-NAND", bak: "factory (1 MiB), art (3.5 MiB), bootloader, tclinux", vol: "tclinux + tclinux_slave", conv: "none", ext: ".bin" } },
       // Realtek RTL9617C (10)
-      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1500-H10 2.5G", prof: "youhua_pt1500_h10_2p5g", zh: "1×2.5G + 3×GE · 10G PON · 原生 ARM64 FXS (Le964x) · PE0/PE1 卸载", en: "1×2.5G + 3×GE · 10G PON · Native ARM64 FXS (Le964x) · PE0/PE1 offload" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1500-H01 2.5G", prof: "youhua_pt1500_h01_2p5g", zh: "1×2.5G + 3×GE · 10G PON · PE0/PE1 硬件卸载", en: "1×2.5G + 3×GE · 10G PON · PE0/PE1 hardware offload" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-H10-CU 2.5G", prof: "youhua_pt1570_h10_cu_2p5g", zh: "1×2.5G + 3×GE · RTL8852CE+RTL8192XBE WFO · 原生 ARM64 FXS", en: "1×2.5G + 3×GE · RTL8852CE+RTL8192XBE WFO · Native ARM64 FXS" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-H10-CT 2.5G", prof: "youhua_pt1570_h10_ct_2p5g", zh: "1×2.5G + 3×GE · Wi-Fi WFO (共享 LED) · 原生 ARM64 FXS", en: "1×2.5G + 3×GE · Wi-Fi WFO (shared LED) · Native ARM64 FXS" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-R10 4GE", prof: "youhua_pt1570_r10_4ge", zh: "4×GE · 10G PON · RTL8852CE + RTL8192XBE Wi-Fi WFO", en: "4×GE · 10G PON · RTL8852CE + RTL8192XBE Wi-Fi WFO" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFCA1 2.5G (RTL9607DM)", prof: "tianyi_tyfca1_2p5g", zh: "1×2.5G + 3×GE · GPON/EPON · Wi-Fi WFO · 700 MHz 默认 OPP", en: "1×2.5G + 3×GE · GPON/EPON · Wi-Fi WFO · 700 MHz default OPP" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 2.5G (FPGA)", prof: "tianyi_tyfza1_2p5g", zh: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · 紫光 2.5G FTTR FPGA", en: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · Pango 2.5G FTTR FPGA" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 4GE (FPGA)", prof: "tianyi_tyfza1_4ge", zh: "4×GE · Wi-Fi WFO · PEF31001 FXS · 紫光 2.5G FTTR FPGA", en: "4×GE · Wi-Fi WFO · PEF31001 FXS · Pango 2.5G FTTR FPGA" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 2.5G (ASIC)", prof: "tianyi_tyfza1_2p5g_asic", zh: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC", en: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC" },
-      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 4GE (ASIC)", prof: "tianyi_tyfza1_4ge_asic", zh: "4×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC", en: "4×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1500-H10 2.5G", prof: "youhua_pt1500_h10_2p5g", zh: "1×2.5G + 3×GE · 10G PON · 原生 ARM64 FXS (Le964x) · PE0/PE1 卸载", en: "1×2.5G + 3×GE · 10G PON · Native ARM64 FXS (Le964x) · PE0/PE1 offload",
+        g: { tr: "rtl9617c", ub: "youhua-pt1500-h10-ct-2p5g", fm: "youhua-pt1500-h10-ct-2p5g", fsz: "64 KiB", fsrc: "mtd1 (env) + mtd2 (env2)",
+          fcmd: "rtl9617c-factory build --model youhua-pt1500-h10-ct-2p5g --env mtd1_env.bin --env2 mtd2_env2.bin -o pt1500-factory.bin",
+          nz: "PT1500-H10 与 H01 的 SUPPORTED_DEVICES 独立校验；H10 带原生 ARM64 FXS (Le964x)。进 U-Boot Web 恢复 (192.168.0.1) 请务必插千兆 LAN 口！",
+          ne: "Distinct board-ID from PT1500-H01 (H10 includes native ARM64 Le964x FXS). Always connect to a 1G LAN port (not 2.5G) for U-Boot Web recovery (192.168.0.1)." } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1500-H01 2.5G", prof: "youhua_pt1500_h01_2p5g", zh: "1×2.5G + 3×GE · 10G PON · PE0/PE1 硬件卸载", en: "1×2.5G + 3×GE · 10G PON · PE0/PE1 hardware offload",
+        g: { tr: "rtl9617c", ub: "youhua-pt1500-h10-ct-2p5g (核对 BL2/BL31)", fm: "youhua-pt1500-h10-ct-2p5g", fsz: "64 KiB", fsrc: "mtd1 (env) + mtd2 (env2)",
+          fcmd: "rtl9617c-factory build --model youhua-pt1500-h10-ct-2p5g --env mtd1_env.bin --env2 mtd2_env2.bin -o pt1500-factory.bin",
+          nz: "无 FXS 版本的 PT1500-H01 专用固件；升级前用 cat /tmp/sysinfo/board_name 确认板型匹配，U-Boot Web 恢复务必接千兆 LAN 口。",
+          ne: "Dedicated non-FXS PT1500-H01 profile; verify cat /tmp/sysinfo/board_name before sysupgrade and use a 1G LAN port for U-Boot Web recovery." } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-H10-CU 2.5G", prof: "youhua_pt1570_h10_cu_2p5g", zh: "1×2.5G + 3×GE · RTL8852CE+RTL8192XBE WFO · 原生 ARM64 FXS", en: "1×2.5G + 3×GE · RTL8852CE+RTL8192XBE WFO · Native ARM64 FXS",
+        g: { tr: "rtl9617c", ub: "youhua-pt1570-h10-cu-2p5g", fm: "youhua-pt1570-h10-cu-2p5g", fsz: "64 KiB", fsrc: "mtd4 (ubi_device)",
+          fcmd: "rtl9617c-factory build --model youhua-pt1570-h10-cu-2p5g --device mtd4-ubi_device.bin -o pt1570-factory.bin",
+          nz: "联通版 PT1570-H10-CU 含双频 Wi-Fi 校准，必须从 mtd4 (ubi_device) 提取 64 KiB factory.bin 并在 U-Boot Web 的 Factory 页上传；请插千兆 LAN 口进入恢复页。",
+          ne: "China Unicom PT1570-H10-CU extracts dual-band Wi-Fi calibration from mtd4 (ubi_device) into a 64 KiB factory.bin; use a 1G LAN port in U-Boot Web recovery." } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-H10-CT 2.5G", prof: "youhua_pt1570_h10_ct_2p5g", zh: "1×2.5G + 3×GE · Wi-Fi WFO (共享 LED) · 原生 ARM64 FXS", en: "1×2.5G + 3×GE · Wi-Fi WFO (shared LED) · Native ARM64 FXS",
+        g: { tr: "rtl9617c", ub: "youhua-pt1570-h10-ct-2p5g", fm: "youhua-pt1570-h10-cu-2p5g", fsz: "64 KiB", fsrc: "mtd4 (ubi_device)",
+          fcmd: "rtl9617c-factory build --model youhua-pt1570-h10-cu-2p5g --device mtd4-ubi_device.bin -o pt1570-factory.bin",
+          nz: "电信版 PT1570-H10-CT 专用（与 CU 共享 LED 布局不同，勿混刷）；U-Boot 选用 youhua-pt1570-h10-ct-2p5g，Web 恢复请接千兆 LAN 口。",
+          ne: "China Telecom PT1570-H10-CT (distinct shared-LED DTS from CU); flash youhua-pt1570-h10-ct-2p5g U-Boot and use a 1G LAN port in recovery." } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-R10 4GE", prof: "youhua_pt1570_r10_4ge", zh: "4×GE · 10G PON · RTL8852CE + RTL8192XBE Wi-Fi WFO", en: "4×GE · 10G PON · RTL8852CE + RTL8192XBE Wi-Fi WFO",
+        g: { tr: "rtl9617c", ub: "youhua-pt1570-r10-cu-4ge", fm: "youhua-pt1570-h10-cu-2p5g", fsz: "64 KiB", fsrc: "mtd4 (ubi_device)",
+          fcmd: "rtl9617c-factory build --model youhua-pt1570-h10-cu-2p5g --device mtd4-ubi_device.bin -o pt1570-factory.bin",
+          nz: "⚠️ 特别注意：若原机为旧版 BL31 v1.5 (May 12 2022, g15ac7ae75，如 PT1570-R10-C)，须先备份整机并通过 BL2 XMODEM 升级含新版 BL2/BL31 的完整 boot 镜像！",
+          ne: "⚠️ Warning: units running legacy BL31 v1.5 (May 12 2022, g15ac7ae75, e.g. PT1570-R10-C) must back up flash and upgrade to a newer full boot image via BL2 XMODEM first!" } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFCA1 2.5G (RTL9607DM)", prof: "tianyi_tyfca1_2p5g", zh: "1×2.5G + 3×GE · GPON/EPON · Wi-Fi WFO · 700 MHz 默认 OPP", en: "1×2.5G + 3×GE · GPON/EPON · Wi-Fi WFO · 700 MHz default OPP",
+        g: { tr: "rtl9617c", ub: "tianyi-tyfca1 (V1.0.4 / V1.0.5)", fm: "tianyi-tyfca1-2p5g", fsz: "64 KiB", fsrc: "mtd4 (ubi_device)",
+          fcmd: "rtl9617c-factory build --model tianyi-tyfca1-2p5g --device mtd4-ubi_device.bin -o tyfca1-factory.bin",
+          nz: "天邑 TYFCA1（FTTR 从机 / 无 FPGA，双频 Wi-Fi 校准已预置），按 migration 页面识别的版本选择 V1.0.4 或 V1.0.5 U-Boot；Web 恢复请接千兆 LAN 口。",
+          ne: "Tianyi TYFCA1 (no FPGA; Wi-Fi cal pre-embedded). Match V1.0.4 or V1.0.5 U-Boot as detected by migration-tools; use a 1G LAN port in Web recovery." } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 2.5G (FPGA)", prof: "tianyi_tyfza1_2p5g", zh: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · 紫光 2.5G FTTR FPGA", en: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · Pango 2.5G FTTR FPGA",
+        g: { tr: "rtl9617c", ub: "tianyi-tyfza1 (V1.0.4 / V1.0.5)", fm: "tianyi-tyfza1-2p5g", fsz: "8 MiB (含 ubi_fpga)", fsrc: "mtd4 (ubi_device)",
+          fcmd: "rtl9617c-factory build --model tianyi-tyfza1-2p5g --device mtd4-ubi_device.bin -o tyfza1-factory.bin",
+          nz: "⚠️ 紫光 FPGA 硬件版必须生成完整 8 MiB factory.bin（含 4.1 MiB ubi_fpga 与 FPGA 密钥）！若为老版本 V1.0.3 (BL31 Feb 22 2023) 须先升级完整 boot。4GE/2.5G 共用 U-Boot，Web 恢复请插千兆 LAN 口。",
+          ne: "⚠️ Pango FPGA variant requires the full 8 MiB factory.bin (includes ubi_fpga + FPGA key)! Legacy V1.0.3 (BL31 Feb 22 2023) requires full boot upgrade first. Use 1G LAN in recovery." } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 4GE (FPGA)", prof: "tianyi_tyfza1_4ge", zh: "4×GE · Wi-Fi WFO · PEF31001 FXS · 紫光 2.5G FTTR FPGA", en: "4×GE · Wi-Fi WFO · PEF31001 FXS · Pango 2.5G FTTR FPGA",
+        g: { tr: "rtl9617c", ub: "tianyi-tyfza1 (与 2.5G 共用)", fm: "tianyi-tyfza1-2p5g", fsz: "8 MiB (含 ubi_fpga)", fsrc: "mtd4 (ubi_device)",
+          fcmd: "rtl9617c-factory build --model tianyi-tyfza1-2p5g --device mtd4-ubi_device.bin -o tyfza1-factory.bin",
+          nz: "4GE + 紫光 FPGA 版本专用；TYFZA1 4GE 与 2.5G 共用同一 U-Boot payload，并同样需要完整 8 MiB factory.bin。",
+          ne: "Dedicated 4GE + Pango FPGA profile; shares U-Boot payload with 2.5G TYFZA1 and requires the full 8 MiB factory.bin." } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 2.5G (ASIC)", prof: "tianyi_tyfza1_2p5g_asic", zh: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC", en: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC",
+        g: { tr: "rtl9617c", ub: "tianyi-tyfza1 (V1.0.4 / V1.0.5)", fm: "tianyi-tyfza1-2p5g", fsz: "8 MiB", fsrc: "mtd4 (ubi_device)",
+          fcmd: "rtl9617c-factory build --model tianyi-tyfza1-2p5g --device mtd4-ubi_device.bin -o tyfza1-factory.bin",
+          nz: "UMM1001M ASIC 方案 2.5G 版专用（切勿与紫光 FPGA 版混刷）；Web 恢复请接千兆 LAN 口。",
+          ne: "Dedicated UMM1001M ASIC 2.5G variant (do not cross-flash with FPGA profile); use a 1G LAN port in U-Boot Web recovery." } },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 4GE (ASIC)", prof: "tianyi_tyfza1_4ge_asic", zh: "4×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC", en: "4×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC",
+        g: { tr: "rtl9617c", ub: "tianyi-tyfza1 (与 2.5G 共用)", fm: "tianyi-tyfza1-2p5g", fsz: "8 MiB", fsrc: "mtd4 (ubi_device)",
+          fcmd: "rtl9617c-factory build --model tianyi-tyfza1-2p5g --device mtd4-ubi_device.bin -o tyfza1-factory.bin",
+          nz: "UMM1001M ASIC 方案 4GE 版专用；切勿与 FPGA 版或 2.5G 版混刷。",
+          ne: "Dedicated UMM1001M ASIC 4GE variant; do not cross-flash with FPGA or 2.5G variants." } },
       // ZTE ZX279133 / ZX279132 (17)
-      { p: "zte", tag: "ZX279133", model: "STAR SG350H", prof: "star_sg350h", zh: "zxboot-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线 NPPT NPU", en: "zxboot-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired NPPT NPU" },
-      { p: "zte", tag: "ZX279133", model: "CMDC HX5-9saLite", prof: "cmdc_hx5-9salite", zh: "zxboot-ubi (多配置) · 1×2.5G + 3×GE · 10G PON · 2×USB", en: "zxboot-ubi (multi-conf) · 1×2.5G + 3×GE · 10G PON · 2×USB" },
-      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D840N", prof: "skyworth_sk-d840n", zh: "zxboot-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "zxboot-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired" },
-      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D847N", prof: "skyworth_sk-d847n", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)" },
-      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D849N (CU)", prof: "skyworth_sk-d849n-cu", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7005MV3", prof: "zte_f7005mv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7005TV3", prof: "zte_f7005tv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G-EPON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G-EPON · 2×USB · Wired" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7015TV3", prof: "zte_f7015tv3", zh: "nand-ubi · 1×2.5G + 3×GE · XG-PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · XG-PON · 2×USB · Wired" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7015UV3b", prof: "zte_f7015uv3b", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired" },
-      { p: "zte", tag: "ZX279132", model: "ZTE ZXHN G7615", prof: "zte_g7615", zh: "Syzygy 双 UBI · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE) + ZTE Mesh", en: "Syzygy dual-UBI · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE) + ZTE Mesh" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615MV3", prof: "zte_f7615mv3", zh: "仅 initramfs 内存引导 · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE)", en: "Stage-1 initramfs only · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE)" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615MV30", prof: "zte_f7615mv30", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615TV3", prof: "zte_f7615tv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615UV3b", prof: "zte_f7615uv3b", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7615AV5", prof: "zte_g7615av5", zh: "ZX279201 2.5G + 3×GE · Combo PON · MT7916 Wi-Fi 6 + FTTR OLT + Mesh", en: "ZX279201 2.5G + 3×GE · Combo PON · MT7916 Wi-Fi 6 + FTTR OLT + Mesh" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7615V2", prof: "zte_g7615v2", zh: "ZX279201 2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE) + FTTR OLT", en: "ZX279201 2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE) + FTTR OLT" },
-      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7715V5", prof: "zte_g7715v5", zh: "ZX279201 2.5G + 3×GE · 10G PON · QCN9224 Wi-Fi 7 (ath12k 双 MAC)", en: "ZX279201 2.5G + 3×GE · 10G PON · QCN9224 Wi-Fi 7 (ath12k dual-MAC)" },
+      { p: "zte", tag: "ZX279133", model: "STAR SG350H", prof: "star_sg350h", zh: "zxboot-ubi 免改 env · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线 NPPT NPU", en: "zxboot-ubi (no env edit) · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired NPPT NPU",
+        g: { tr: "zte-zxboot", bm: "bootm 0x88000000", layout: "zxboot-ubi (32M kernel1 + 211M UBI)", bak: "u-boot, others, parameter tags, usercfg",
+          nz: "免改 U-Boot 环境变量！兼容 SG351 / SG350 v1.1；也可配合 fxfall/zwrt-uboot（2m-512k 布局）加装 Web 恢复引导。",
+          ne: "Zero U-Boot env changes! Compatible with SG351 / SG350 v1.1; also supports fxfall/zwrt-uboot (2m-512k layout)." } },
+      { p: "zte", tag: "ZX279133", model: "CMDC HX5-9saLite", prof: "cmdc_hx5-9salite", zh: "zxboot-ubi 免改 env (多配置) · 1×2.5G + 3×GE · 10G PON · 2×USB", en: "zxboot-ubi (no env edit, multi-conf) · 1×2.5G + 3×GE · 10G PON · 2×USB",
+        g: { tr: "zte-zxboot", bm: "bootm 0x88000000", layout: "zxboot-ubi (32M kernel1 + 211M UBI)", bak: "u-boot, others, parameter tags, usercfg",
+          nz: "免改 U-Boot 环境变量！默认命中 conf@00180491，全 SOFT VID 通用；如需显式指定，可按开机日志 ZXIC SOFT VID 拼写 bootm 0x88000000#conf@%08x（如 #conf@00180191）。",
+          ne: "Zero U-Boot env changes! Default bootm 0x88000000 works across all SOFT VIDs, or explicitly append #conf@%08x matching your boot log." } },
+      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D840N", prof: "skyworth_sk-d840n", zh: "zxboot-ubi 免改 env · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "zxboot-ubi (no env edit) · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired",
+        g: { tr: "zte-zxboot", bm: "bootm 0x88000000#conf@133", layout: "zxboot-ubi (32M kernel1 + 196M UBI)", bak: "u-boot, others, parameter tags, usercfg",
+          nz: "免改 U-Boot 环境变量（移动版 vid=5）！原厂 U-Boot 自动跳过已格为 UBI 的 kernel0 并直启 kernel1（固定 #conf@133）；进 U-Boot 可依次尝试回车 / 空格 / Ctrl+C。",
+          ne: "Zero U-Boot env changes (CMCC vid=5)! Stock U-Boot skips kernel0 UBI and boots kernel1 (#conf@133). Try Enter / Space / Ctrl+C to interrupt U-Boot." } },
+      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D847N", prof: "skyworth_sk-d847n", zh: "zxboot-ubi 免改 env · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "zxboot-ubi (no env edit) · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)",
+        g: { tr: "zte-zxboot", bm: "bootm 0x88000000#conf@133", layout: "zxboot-ubi (32M kernel1 + 196M UBI)", bak: "u-boot, others, parameter tags, wlan, usercfg",
+          nz: "免改 U-Boot 环境变量（移动版 vid=2）！若已开启原厂 Telnet 且 BootImageNum=0x00000000，亦可用原厂 mtd3 480B 厂商头封装 initramfs.itb 刷入 mtd3 免拆直进内存版再 sysupgrade -n。",
+          ne: "Zero U-Boot env changes (CMCC vid=2)! Units with stock Telnet and BootImageNum=0x00000000 can also wrap initramfs.itb with the 480B mtd3 header to enter RAM OpenONU solderlessly." } },
+      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D849N (CU)", prof: "skyworth_sk-d849n-cu", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired",
+        g: { tr: "zte-nand", ubi: "mtd5", ih: true, layout: "nand-ubi (22M @0x200000 + 224M UBI)", bak: "u-boot (mtd0), others (mtd2), wlan (mtd3), parameter tags (mtd4)",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),2m@0x0(u-boot),22m@0x200000(kernel),1m@0x1800000(others),4m@0x1900000(wlan),3m@0x1d00000(parameter tags),224m@0x2000000(ubi)",
+          rb: "mtd read spi-nand0 0x88000000 0x200000 0x1600000; bootm 0x88000000#config-1",
+          nz: "联通版 SK-D849N (vid=2) 内核位于低偏移 0x200000 (22 MiB)，ubiformat 对象为 /dev/mtd5；严禁擦除 others/wlan/parameter tags。",
+          ne: "Unicom SK-D849N (vid=2) places kernel at 0x200000 (22 MiB) and formats /dev/mtd5; preserve others, wlan, and parameter tags." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7005MV3", prof: "zte_f7005mv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired",
+        g: { tr: "zte-nand", ubi: "mtd4", ih: false, layout: "nand-ubi (16M @0x700000 + 233M UBI)", bak: "mtd0 u-boot, mtd1 others, mtd2 parameter tags (+ 原厂整片用于回退)",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),16m@0x700000(kernel),233m@0x1700000(ubi)",
+          rb: "mtd read spi-nand0 0x88000000 0x700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "⚠️ 249 MiB 大空间方案回收了原厂 wlan/usercfg/middle/kernel1/kernel2，ubiformat 对象为 /dev/mtd4；如需日后退回原厂，刷前必须做整片闪存备份。",
+          ne: "⚠️ Reclaims stock wlan/usercfg/middle/kernel slots for 233 MiB UBI (/dev/mtd4); take a full flash backup beforehand if you ever plan to return to stock." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7005TV3", prof: "zte_f7005tv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G-EPON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G-EPON · 2×USB · Wired",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: false, layout: "nand-ubi (16M @0x1700000 + 216M UBI)", bak: "mtd0..mtd5 (含 4 MiB parameter tags, wlan, usercfg, dbus) + bbt_reserved",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),4m@0x500000(parameter tags),4m@0x900000(wlan),8m@0xd00000(usercfg),2m@0x1500000(dbus),16m@0x1700000(kernel),216m@0x2700000(ubi),1m@0xff00000(bbt_reserved)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "电信版 vid=4 注意 parameter tags 为 4 MiB、wlan 为 4 MiB、dbus 为 2 MiB；全原厂保护区完整只读保留，如需退回电信原厂额外备份 0x01700000 起 48 MiB kernel1。",
+          ne: "China Telecom vid=4 has 4 MiB parameter tags, 4 MiB wlan, and 2 MiB dbus (all kept RO); back up 48 MiB stock kernel1 @0x1700000 for stock rollback." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7015TV3", prof: "zte_f7015tv3", zh: "nand-ubi · 1×2.5G + 3×GE · XG-PON · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · XG-PON · Wired",
+        g: { tr: "zte-nand", ubi: "mtd4", ih: false, layout: "nand-ubi (16M @0x900000 + 230M UBI)", bak: "mtd0 u-boot, mtd1 others, mtd2 parameter tags (4 MiB!)",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),4m@0x500000(parameter tags),16m@0x900000(kernel),230m@0x1900000(ubi),1m@0xff00000(bbt_reserved)",
+          rb: "mtd read spi-nand0 0x88000000 0x900000 0x1000000; bootm 0x88000000#config-1",
+          nz: "⚠️ 电信版 vid=1 的 parameter tags 为 4 MiB（非 2 MiB），内核起始偏移为 0x900000（ubiformat /dev/mtd4），切勿照搬 F7005MV3 的 0x700000 偏移！",
+          ne: "⚠️ Telecom vid=1 has a 4 MiB parameter tags partition and kernel offset 0x900000 (/dev/mtd4) — NEVER copy F7005MV3's 0x700000 offset!" } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7015UV3b", prof: "zte_f7015uv3b", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: false, layout: "nand-ubi (16M @0x1700000 + 216M UBI)", bak: "mtd0..mtd5 (u-boot, others, parameter tags, wlan, usercfg, preplugin) + bbt_reserved",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),2m@0x700000(wlan),8m@0x900000(usercfg),6m@0x1100000(preplugin),16m@0x1700000(kernel),216m@0x2700000(ubi),1m@0xff00000(bbt_reserved)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "联通版 vid=80；若极少数情况卡在 initrd 解压，可在 U-Boot 补加 setenv initrd_high 0x8f800000。回退原厂需提前备份 0x01700000 起 kernel1 与 framework。",
+          ne: "Unicom vid=80; add setenv initrd_high 0x8f800000 if initrd unpack stalls. Back up kernel1 @0x1700000 and framework for stock rollback." } },
+      { p: "zte", tag: "ZX279132", model: "ZTE ZXHN G7615", prof: "zte_g7615", zh: "Syzygy 双 UBI · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE) + ZTE Mesh", en: "Syzygy dual-UBI · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE) + ZTE Mesh",
+        g: { tr: "zte-syzygy", layout: "Syzygy prod-single-104 (12M + 104M + 125M)", bak: "u-boot, others, parameter tags, wlan (含 CT 光校准!), usercfg, bbt_reserved" } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615MV3", prof: "zte_f7615mv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: true, layout: "nand-ubi (16M @0x1700000 + 216M UBI)", bak: "mtd0..mtd5 (u-boot, others, parameter tags, wlan, usercfg, middle) + bbt_reserved",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),2m@0x700000(wlan),8m@0x900000(usercfg),6m@0x1100000(middle),16m@0x1700000(kernel),216m@0x2700000(ubi),1m@0xff00000(bbt_reserved)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "移动版 vid=29，务必设置 initrd_high 0x8f800000 避免与高端 32 MiB Wi-Fi WOE 保留区冲突；同时支持 fxfall/zwrt-uboot（3m 布局）。",
+          ne: "CMCC vid=29: always set initrd_high 0x8f800000 to avoid colliding with the 32 MiB Wi-Fi WOE RAM window; also supports fxfall/zwrt-uboot (3m layout)." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615MV30", prof: "zte_f7615mv30", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: true, layout: "nand-ubi (16M @0x1700000 + 217M UBI)", bak: "mtd0..mtd5 (u-boot, others, parameter tags, wlan, usercfg, middle)",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),2m@0x700000(wlan),8m@0x900000(usercfg),6m@0x1100000(middle),16m@0x1700000(kernel),217m@0x2700000(ubi)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "移动版 vid=83，无尾部 1 MiB bbt_reserved 分区（UBI 为 217 MiB）；刷前务必加 initrd_high 0x8f800000。",
+          ne: "CMCC vid=83 with 217 MiB UBI (no trailing bbt_reserved partition); set initrd_high 0x8f800000 before bootm." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615TV3", prof: "zte_f7615tv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: true, layout: "nand-ubi (16M @0x1700000 + 216M UBI)", bak: "mtd0..mtd5 (u-boot, others, parameter tags, wlan, usercfg, middle) + bbt_reserved",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),2m@0x700000(wlan),8m@0x900000(usercfg),6m@0x1100000(middle),16m@0x1700000(kernel),216m@0x2700000(ubi),1m@0xff00000(bbt_reserved)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "电信版 vid=142，闪存布局与 F7615MV3 一致，兼容 ZTE ZX279051 / RTL8221B 双批次 2.5G PHY；严禁擦除 wlan（含 MT7916 校准）。",
+          ne: "Telecom vid=142; same flash layout as F7615MV3, auto-handles both ZTE ZX279051 and RTL8221B 2.5G PHY batches. Preserve wlan for MT7916 cal." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615UV3b", prof: "zte_f7615uv3b", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: true, layout: "nand-ubi (16M @0x1700000 + 216M UBI)", bak: "mtd0..mtd5 (含 preplugin) + bbt_reserved",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),2m@0x700000(wlan),8m@0x900000(usercfg),6m@0x1100000(preplugin),16m@0x1700000(kernel),216m@0x2700000(ubi),1m@0xff00000(bbt_reserved)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "联通 FTTR 版 vid=63；板载 4-pin 串口焊盘参考（左起方焊盘）：VCC(空)-TXD-RXD-GND；务必设 initrd_high 0x8f800000。",
+          ne: "Unicom FTTR vid=63; 4-pin UART pads (from square pad): VCC(NC)-TXD-RXD-GND. Always set initrd_high 0x8f800000." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7615AV5", prof: "zte_g7615av5", zh: "ZX279201 2.5G + 3×GE · Combo PON · MT7916 Wi-Fi 6 + FTTR OLT + Mesh", en: "ZX279201 2.5G + 3×GE · Combo PON · MT7916 Wi-Fi 6 + FTTR OLT + Mesh",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: true, layout: "nand-ubi (16M @0x1700000 + 217M UBI)", bak: "mtd0..mtd5 (u-boot, others, parameter tags, wlan, usercfg, middle)",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),2m@0x700000(wlan),8m@0x900000(usercfg),6m@0x1100000(middle),16m@0x1700000(kernel),217m@0x2700000(ubi)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "FTTR 主网关 vid=104（实机已验证）；支持 fxfall/zwrt-uboot（3m 布局）免改原厂 Stage-1/2 安装 Web 恢复引导；4-pin UART 顺序 VCC(空)-TXD-RXD-GND。",
+          ne: "Verified FTTR main gateway (vid=104); supports fxfall/zwrt-uboot (3m layout) for Web Failsafe recovery. UART pads: VCC(NC)-TXD-RXD-GND." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7615V2", prof: "zte_g7615v2", zh: "ZX279201 2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE) + FTTR OLT", en: "ZX279201 2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE) + FTTR OLT",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: true, layout: "nand-ubi (16M @0x1700000 + 216M UBI)", bak: "mtd0..mtd5 (含 preplugin/dbus, wlan 192KiB 校准) + bbt_reserved",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),2m@0x700000(wlan),8m@0x900000(usercfg),6m@0x1100000(preplugin),16m@0x1700000(kernel),216m@0x2700000(ubi),1m@0xff00000(bbt_reserved)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "联通 FTTR 版 vid=77；保存环境变量时同时保存 setenv initrd_high 0x8f800000；支持 fxfall/zwrt-uboot（3m 布局）。",
+          ne: "Unicom FTTR vid=77; save initrd_high 0x8f800000 alongside mtdparts/bootcmd; also supports fxfall/zwrt-uboot (3m layout)." } },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7715V5", prof: "zte_g7715v5", zh: "ZX279201 2.5G + 3×GE · 10G PON · QCN9224 Wi-Fi 7 (ath12k 双 MAC)", en: "ZX279201 2.5G + 3×GE · 10G PON · QCN9224 Wi-Fi 7 (ath12k dual-MAC)",
+        g: { tr: "zte-nand", ubi: "mtd7", ih: true, layout: "nand-ubi (16M @0x1700000 + 217M UBI)", bak: "mtd0..mtd5 (u-boot, others, parameter tags, wlan, usercfg, middle)",
+          mp: "mtdparts=spi-nand0:256m@0x0(whole flash),3m@0x0(u-boot),2m@0x300000(others),2m@0x500000(parameter tags),2m@0x700000(wlan),8m@0x900000(usercfg),6m@0x1100000(middle),16m@0x1700000(kernel),217m@0x2700000(ubi)",
+          rb: "mtd read spi-nand0 0x88000000 0x1700000 0x1000000; bootm 0x88000000#config-1",
+          nz: "移动 Wi-Fi 7 FTTR (vid=115)，板载 4-pin UART 焊盘（左起方焊盘）：VCC(空)-TXD-RXD-GND；若已有原厂 root Shell 且当前在 kernel2 运行，亦可按上游三阶段安全流程在 mtd1@0x280000 写带 CRC32 的 env 免拆迁移。",
+          ne: "CMCC Wi-Fi 7 FTTR (vid=115); UART pads (from square pad): VCC(NC)-TXD-RXD-GND. Units with root shell running on kernel2 also support the upstream 3-stage solderless mtd1@0x280000 CRC32 env flow." } },
       // ZTE ZX279128 (1)
-      { p: "zx279128", tag: "ZX279128", model: "ZTE ZXHN Z500 (HW V11)", prof: "zte_zxhn-z500", zh: "ARMv7 双核 · 3×GE 片上 PPE · MT7613BE + MT7603E (L2C IO 锁) · 原厂双槽回退", en: "ARMv7 Dual-Core · 3×GE PPE · MT7613BE + MT7603E (L2C IO lock) · Dual-slot fail-safe" },
+      { p: "zx279128", tag: "ZX279128", model: "ZTE ZXHN Z500 (HW V11)", prof: "zte_zxhn-z500", zh: "ARMv7 双核 · 3×GE 片上 PPE · MT7613BE + MT7603E (L2C IO 锁) · 原厂双槽回退", en: "ARMv7 Dual-Core · 3×GE PPE · MT7613BE + MT7603E (L2C IO lock) · Dual-slot fail-safe",
+        g: { tr: "zte-z500", layout: "原厂双槽安全回退 (kernel2 + 8M openwrt + 66M rootfs_data)", bak: "mtd2 tag, mtd3 wifi, mtd4 usercfg, mtd8, mtd9, mtd13" } },
       // Broadcom BCM685xx (1)
-      { p: "bcmbca", tag: "BCM685xx", model: "Tianyi TEWA-1108V (2.5G)", prof: "tianyi_tewa_1108v", zh: "BCM68560_B1 零闭源 Blob · 1×2.5G + 3×GE · 8 核 Runner GEN4 · 10G PON · FXS · U-Boot 2026.07 + 免拆机工具", en: "BCM68560_B1 Zero-Blob · 1×2.5G + 3×GE · 8-Core Runner GEN4 · 10G PON · FXS · U-Boot 2026.07 + Migration Tools" }
+      { p: "bcmbca", tag: "BCM685xx", model: "Tianyi TEWA-1108V (2.5G)", prof: "tianyi_tewa_1108v", zh: "BCM68560_B1 零闭源 Blob · 1×2.5G + 3×GE · 8 核 Runner GEN4 · 10G PON · FXS · U-Boot 2026.07 + 免拆机工具", en: "BCM68560_B1 Zero-Blob · 1×2.5G + 3×GE · 8-Core Runner GEN4 · 10G PON · FXS · U-Boot 2026.07 + Migration Tools",
+        g: { tr: "bcmbca", layout: "UBI vol_id>=20 严格隔离 + U-Boot 2026.07 + 64 KiB factory", bak: "loader, image, bob, data (打包为 factory.bin)" } }
     ];
 
     const FALLBACK_RELEASES = [
       { tag: "Airoha AN7581 / AN7583", name: "OpenONU Airoha Linux 7.4 Fleet (17 Profiles)", url: "https://github.com/OpenONU/OpenONU/releases", assets: "17 Profiles + SHA256SUMS" },
       { tag: "Realtek RTL9617C", name: "OpenONU RTL9617C Linux 7.4 FIT .itb (10 Profiles + Honk .apk)", url: "https://github.com/OpenONU/OpenONU/releases", assets: "10 .itb + Honk .apk" },
-      { tag: "ZTE ZX279133/32", name: "OpenONU ZTE 17-ONU Linux 7.4 Fleet", url: "https://github.com/OpenONU/OpenONU/releases", assets: "16 sysupgrade + 17 initramfs" },
+      { tag: "ZTE ZX279133/32", name: "OpenONU ZTE 17-ONU Linux 7.4 Fleet", url: "https://github.com/OpenONU/OpenONU/releases", assets: "17 sysupgrade + 17 initramfs" },
       { tag: "ZTE ZX279128", name: "OpenONU ZTE ZXHN Z500 Linux 7.4 ARMv7", url: "https://github.com/OpenONU/OpenONU/releases", assets: "sysupgrade + initramfs.uImage" },
       { tag: "Broadcom BCM685xx", name: "OpenONU Broadcom BCM685xx Linux 7.4 (TEWA-1108V + U-Boot + Tools)", url: "https://github.com/OpenONU/OpenONU/releases", assets: ".itb + U-Boot + factory + migration" }
     ];
@@ -927,23 +1378,27 @@
         p4_t: "ZTE ZX279128 (ZXHN Z500)", p4_d: "双核 Cortex-A9 完整支持片上 PPE + 3×GE 交换、MT7613BE (5 GHz) + MT7603E (2.4 GHz) 与 L2C-310 IO 读锁、FullCone NAT、原生 nftables TPROXY/Socket/TUN 模块与精简 OpenONU LuCI，完整兼容原厂双槽安全回退分区。",
         p5_t: "Broadcom BCM685xx (TEWA-1108V)", p5_d: "100% 纯源码零闭源 Blob！XRDP 4 口网卡（2.5G YT8821C/RTL8221B 自适应）、8 核 Runner GEN4 v41 双栈 NATC + 512×256b TCAM + Fake-IP/QUIC 防护、10G PON + OMCI、500–1650 MHz 超频与 Maestro AVS、零闭源 Si32192 FXS，同 Release 发布源码构建 U-Boot 2026.07 与免拆机迁移工具。",
         p6_t: "跨平台统一现代体验", p6_d: "全系 64 位平台标配 DAE v2.1.3 + Honk v0.1.0-beta.8（内置 doona Web UI）、完整保留原生 nftables TPROXY / Socket / NFQUEUE / TUN 内核模块、65536 最大连接数、FullCone NAT、USB 3.0 UASP 自动挂载 + Samba 4、WireGuard & Tailscale 以及 4 曲线实时遥测毛玻璃 LuCI。",
-        dev_title: "全部 46 款支持机型速查表", dev_sub: "按平台筛选或输入型号 / Profile 关键词即时搜索", tab_all: "全部 (46)",
-        th_plat: "平台", th_model: "品牌与机型", th_profile: "编译 Profile", th_spec: "硬件规格与特性",
+        dev_title: "全部 46 款支持机型速查表", dev_sub: "按平台筛选或输入型号 / Profile 关键词即时搜索，点击每行「刷机步骤」查看单机精确教程", tab_all: "全部 (46)",
+        th_plat: "平台", th_model: "品牌与机型", th_profile: "编译 Profile", th_spec: "硬件规格与特性", th_guide: "刷机指南",
         rel_title: "官方最新固件下载 (GitHub Releases)", rel_sub: "五大平台独立维护最新稳定 Release，附完整 SHA256SUMS 校验清单", rel_all: "查看全部 Releases →",
         ui_title: "OpenONU 毛玻璃主题与实时 4 曲线遥测面板", ui_sub: "首次开机默认启用中文与 HTTPS，首页提供零闪存损耗 4 分钟内存环形缓冲实时网速、温度、主频与内存曲线",
         shot_light: "OpenONU LuCI 浅色毛玻璃主题与首页实时曲线看板", shot_dark: "OpenONU LuCI 深色毛玻璃主题与首页实时曲线看板",
-        guide_title: "刷机安全须知与快速上手", guide_sub: "刷机前请务必阅读以下关键注意事项，保护原厂光模块校准数据",
-        safety_warn: "<strong>⚠️ 刷机红线警告：</strong>刷机前务必完整备份原机光模块校准与身份分区（如 <code>bosa</code>、<code>ri</code>、<code>factory</code>、<code>reservearea</code>、<code>parameter tags</code>、<code>wlan</code>、<code>usercfg</code>）。严禁跨芯片/跨机型混刷固件或 U-Boot！从 ImmortalWrt（<code>opkg</code>）迁移至 OpenONU（<code>apk</code>）时请务必执行 <code>sysupgrade -n</code> 不保留旧配置。",
-        g1_t: "1. 核对机型与 SHA256", g1_d: "在对应平台的 Release 下载页面核对 <code>SHA256SUMS.txt</code>，确保 Profile 与设备完全匹配（注意 AN7581 常规版本与 <code>-usb-sfp</code> 改机版本的区别）。",
-        g2_t: "2. 首次登录与网络配置", g2_d: "刷入重启后访问 <code>https://192.168.1.1</code>，按需配置 PON 注册参数（LOID / SN / 密码）、PPPoE 拨号或原生硬件加速桥接模式。",
+        guide_title: "全平台 46 款光猫详细刷机指南",
+        guide_sub: "严格依据各平台上游官方教程整理，含免拆机工具、TTL/TFTP、U-Boot 环境变量、校准分区备份与救砖回退；也可在上方机型表点击任意机型查看单机精确步骤",
+        safety_warn: "<strong>⚠️ 刷机红线警告：</strong>刷机前务必完整备份原机光模块校准与身份分区（如 <code>bosa</code>、<code>ri</code>、<code>factory</code>、<code>reservearea</code>、<code>parameter tags</code>、<code>wlan</code>、<code>usercfg</code>、<code>art</code>）。严禁跨芯片/跨机型混刷固件或 U-Boot！TTL 串口必须使用 <strong>3.3V 电平且只接 TX / RX / GND（严禁接 VCC）</strong>，参数 <code>115200 8N1</code> 无流控。从 ImmortalWrt（<code>opkg</code>）迁移至 OpenONU（<code>apk</code>）时请务必执行 <code>sysupgrade -n</code> 不保留旧配置。",
+        g1_t: "1. 核对机型与 SHA256", g1_d: "在对应平台的 Release 下载页面核对 <code>SHA256SUMS.txt</code>，确保 Profile 与设备完全匹配（注意 AN7581 常规版本与 <code>-usb-sfp</code> 改机版本、RTL9617C FPGA 与 ASIC 版本、ZTE 运营商 <code>vid</code> 批次的区别）。",
+        g2_t: "2. 首次登录、PON 注册与 DAE/Honk", g2_d: "刷入重启后访问 <code>https://192.168.1.1</code>（用户名 <code>root</code>，默认空密码），按需配置 PON 注册参数（LOID / SN / 密码）、PPPoE 或原生硬件加速桥接；<code>dae</code> 与 <code>honk</code>（内置 <code>doona</code> 面板 <code>:9527</code>）共用 <code>dae0</code> 不可同时运行，LuCI 切换时自动互斥。",
         g3_t: "3. 搭配姊妹项目 OpenFIR", g3_d: "在家庭 NAS、服务器或个人电脑上搭配 <a href=\"https://github.com/openfir\" target=\"_blank\" rel=\"noopener\"><strong>OpenFIR</strong></a>，享受 TLS 1.3 + UDP GSO/GRO + Cauchy RS FEC 的全平台零依赖高速文件/目录传输体验。",
         footer_copy: "基于 OpenWrt 与 Linux 7.4 正式版构建 · GPL-2.0 / Apache-2.0 开源发布",
         search_ph: "搜索机型或 Profile (如 040G / F7615 / TEWA)...",
         dl_btn: "前往下载 →",
-        assets_cnt: "个文件"
+        assets_cnt: "个文件",
+        guide_btn: "📖 刷机步骤",
+        copy_btn: "复制",
+        copied_btn: "已复制 ✓"
       },
       en: {
-        nav_platforms: "5 Platforms", nav_devices: "46 Profiles", nav_releases: "Releases", nav_ui: "UI Preview", nav_guide: "Guide", nav_sister: "Sister Project: OpenFIR",
+        nav_platforms: "5 Platforms", nav_devices: "46 Profiles", nav_releases: "Releases", nav_ui: "UI Preview", nav_guide: "Flashing Guide", nav_sister: "Sister Project: OpenFIR",
         hero_badge: "Linux 7.4 Final · 5 Major PON SoCs · 46 Device Profiles",
         hero_title: "Modern OpenWrt Optical Gateway Firmware",
         hero_sub: "Built on mainline OpenWrt and Linux 7.4 Final, uniting Airoha AN7581/AN7583, Realtek RTL9617C, ZTE ZX279133/ZX279128, and Broadcom BCM685xx with full hardware offload, native PON stacks, and a frosted-glass telemetry UI.",
@@ -964,29 +1419,533 @@
         p4_t: "ZTE ZX279128 (ZXHN Z500)", p4_d: "Dual-core ARMv7 Cortex-A9 with on-SoC PPE + 3×GE switch, MT7613BE + MT7603E with L2C-310 IO read lock, FullCone NAT, native nftables TPROXY/Socket/TUN kmods, lean OpenONU LuCI, and stock dual-slot fail-safe layout.",
         p5_t: "Broadcom BCM685xx (TEWA-1108V)", p5_d: "100% pure-source zero-blob port! XRDP 4-port Ethernet (2.5G YT8821C/RTL8221B auto-detect), 8-core Runner GEN4 v41 dual-stack NATC + 512×256b TCAM + Fake-IP/QUIC guard, 10G PON + OMCI, 500–1650 MHz OC + Maestro AVS, zero-blob Si32192 FXS, plus source-built U-Boot 2026.07 & solderless migration tools.",
         p6_t: "Unified Cross-Platform Experience", p6_d: "All 64-bit targets ship DAE v2.1.3 + Honk v0.1.0-beta.8 (embedded doona Web UI), native nftables TPROXY/Socket/NFQUEUE/TUN kmods, 65536 max conntrack, FullCone NAT, USB 3.0 UASP auto-mount + Samba 4, WireGuard & Tailscale, and the frosted-glass 4-chart LuCI telemetry dashboard.",
-        dev_title: "All 46 Supported Device Profiles", dev_sub: "Filter by platform or search instantly by model or profile name", tab_all: "All (46)",
-        th_plat: "Platform", th_model: "Vendor & Model", th_profile: "Build Profile", th_spec: "Hardware & Offload Highlights",
+        dev_title: "All 46 Supported Device Profiles", dev_sub: "Filter by platform, search by model or profile, and click 'Guide' on any row for exact per-device flashing steps", tab_all: "All (46)",
+        th_plat: "Platform", th_model: "Vendor & Model", th_profile: "Build Profile", th_spec: "Hardware & Offload Highlights", th_guide: "Flashing Guide",
         rel_title: "Latest Firmware Releases (GitHub)", rel_sub: "One clean latest Release per platform, verified with SHA256SUMS", rel_all: "All Releases →",
         ui_title: "OpenONU Frosted-Glass Theme & Live 4-Chart Telemetry", ui_sub: "Zero-flash-wear 4-minute RAM ring buffer showing live RX/TX throughput, CPU temperature, frequency, and memory curves",
         shot_light: "OpenONU LuCI Light Frosted-Glass Dashboard", shot_dark: "OpenONU LuCI Dark Frosted-Glass Dashboard",
-        guide_title: "Flashing Safety & Quick Start", guide_sub: "Read before flashing to keep your optical transceiver calibration intact",
-        safety_warn: "<strong>⚠️ Critical Safety Notice:</strong> Always back up original optical calibration & board identity partitions (<code>bosa</code>, <code>ri</code>, <code>factory</code>, <code>reservearea</code>, <code>parameter tags</code>, <code>wlan</code>, <code>usercfg</code>) before flashing. Never cross-flash firmware or U-Boot across SoCs or board variants! When migrating from ImmortalWrt (<code>opkg</code>) to OpenONU (<code>apk</code>), always run <code>sysupgrade -n</code>.",
-        g1_t: "1. Verify Profile & SHA256", g1_d: "Verify <code>SHA256SUMS.txt</code> from the matching platform Release and confirm your exact board profile (e.g. standard <code>-ubi</code> vs hardware-mod <code>-usb-sfp</code>).",
-        g2_t: "2. First Login & Configuration", g2_d: "After flashing and rebooting, open <code>https://192.168.1.1</code> to configure PON credentials, PPPoE, or native hardware-offloaded bridge mode.",
+        guide_title: "Detailed Flashing Guides for All 46 ONUs",
+        guide_sub: "Faithfully compiled from upstream flashing docs — covering solderless migration tools, TTL/TFTP, exact U-Boot env variables, calibration backups, and recovery; click any model above for its dedicated sheet",
+        safety_warn: "<strong>⚠️ Critical Safety Notice:</strong> Always back up original optical calibration & board identity partitions (<code>bosa</code>, <code>ri</code>, <code>factory</code>, <code>reservearea</code>, <code>parameter tags</code>, <code>wlan</code>, <code>usercfg</code>, <code>art</code>) before flashing. Never cross-flash firmware or U-Boot across SoCs or variants! Use <strong>3.3V TTL (TX / RX / GND only — NEVER connect VCC)</strong> at <code>115200 8N1</code>, flow control None. Always use <code>sysupgrade -n</code> when migrating from ImmortalWrt (<code>opkg</code>) to OpenONU (<code>apk</code>).",
+        g1_t: "1. Verify Profile & SHA256", g1_d: "Verify <code>SHA256SUMS.txt</code> from the matching platform Release and confirm your exact variant (standard vs <code>-usb-sfp</code> hardware mod, RTL9617C FPGA vs ASIC, and ZTE ISP <code>vid</code> batch).",
+        g2_t: "2. First Login, PON & DAE/Honk", g2_d: "After rebooting, open <code>https://192.168.1.1</code> (user <code>root</code>, empty password) to configure PON credentials, PPPoE, or hardware-offloaded bridge mode. <code>dae</code> and <code>honk</code> (built-in <code>doona</code> UI on <code>:9527</code>) share <code>dae0</code> and switch mutually exclusively in LuCI.",
         g3_t: "3. Pair with Sister Project OpenFIR", g3_d: "Deploy <a href=\"https://github.com/openfir\" target=\"_blank\" rel=\"noopener\"><strong>OpenFIR</strong></a> on your NAS, servers, and desktops for zero-dependency TLS 1.3 + UDP GSO/GRO + Cauchy RS FEC high-speed transfers.",
         footer_copy: "Built on OpenWrt & Linux 7.4 Final · Open-Source GPL-2.0 / Apache-2.0",
         search_ph: "Search model or profile (e.g. 040G / F7615 / TEWA)...",
         dl_btn: "Download →",
-        assets_cnt: "assets"
+        assets_cnt: "assets",
+        guide_btn: "📖 Guide",
+        copy_btn: "Copy",
+        copied_btn: "Copied ✓"
       }
     };
 
     let lang = (localStorage.getItem("openonu_lang") || ((navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en"));
     let theme = localStorage.getItem("openonu_theme") || "dark";
     let activePlat = "all";
+    let activeGuidePlat = "airoha";
+    let openModalProf = null;
     let liveReleases = null;
 
     const platBadgeClass = { airoha: "t-airoha", rtl9617c: "t-rtk", zte: "t-zte", zx279128: "t-zte7", bcmbca: "t-bcm" };
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function codeBlock(cmd) {
+      const label = I18N[lang].copy_btn;
+      return `<div class="code-wrap"><button class="copy-btn" type="button">${label}</button><pre>${esc(cmd.trim())}</pre></div>`;
+    }
+
+    function stepCard(num, title, bodyHtml) {
+      return `<div class="step-card"><div class="step-head"><span class="step-num">${num}</span><h4>${title}</h4></div>${bodyHtml}</div>`;
+    }
+
+    function modelChipsHtml(plat) {
+      const list = DEVICES.filter((d) => d.p === plat);
+      const t = lang === "zh"
+        ? `点击下方任意具体机型，弹出单机专属精确刷机指令与校准分区说明（共 ${list.length} 款）：`
+        : `Click any device below to open its tailored step-by-step flashing guide & exact partition parameters (${list.length} models):`;
+      return `<div class="model-chip-box"><div class="model-chip-title">🎯 ${t}</div><div class="model-chips">${
+        list.map((d) => `<button class="model-chip" type="button" data-open-prof="${d.prof}">${esc(d.model)} <code>${esc(d.prof)}</code></button>`).join("")
+      }</div></div>`;
+    }
+
+    function buildPlatformGuide(plat) {
+      const zh = lang === "zh";
+      if (plat === "airoha") {
+        const rows = DEVICES.filter((d) => d.p === "airoha").map((d) => `
+          <tr>
+            <td><strong>${esc(d.model)}</strong><br/><code>${esc(d.prof)}</code></td>
+            <td><code>${esc(d.g.ub)}</code></td>
+            <td><code>${esc(d.g.bak)}</code></td>
+            <td>${esc(d.g.vol)}${d.g.conv === "fh" ? (zh ? "（经 fiberhome-factory 转 1 MiB）" : " (1 MiB via fiberhome-factory)") : d.g.conv === "an4" ? (zh ? "（经 AN758X-Factory 转 2 MiB）" : " (2 MiB via AN758X-Factory)") : d.g.conv === "h3c" ? (zh ? "（mtd14+mtd13 经 AN758X-Factory 转 1 MiB）" : " (mtd14+mtd13 via AN758X-Factory)") : ""}</td>
+            <td><button class="guide-btn" type="button" data-open-prof="${d.prof}">${I18N[lang].guide_btn}</button></td>
+          </tr>`).join("");
+        return `
+          <div class="guide-meta-bar">
+            <h3>${zh ? "Airoha AN7581 & AN7583 刷机总指南（17 款机型 · 三大刷机路径）" : "Airoha AN7581 & AN7583 Flashing Guide (17 Profiles · 3 Tracks)"}</h3>
+            <div class="guide-links">
+              <a class="guide-link-pill" href="https://github.com/pbs05/an758x-stock2ubi" target="_blank" rel="noopener">an758x-stock2ubi ↗</a>
+              <a class="guide-link-pill" href="https://github.com/pbs05/uboot-an758x" target="_blank" rel="noopener">uboot-an758x ↗</a>
+              <a class="guide-link-pill" href="https://github.com/pbs05/fiberhome-factory" target="_blank" rel="noopener">fiberhome-factory ↗</a>
+              <a class="guide-link-pill" href="https://github.com/qwe3017/h3c-hm2004du-factory" target="_blank" rel="noopener">AN758X-Factory ↗</a>
+              <a class="guide-link-pill" href="https://github.com/Li-tian-suo/ponwrt-hg5380a" target="_blank" rel="noopener">ponwrt-hg5380a ↗</a>
+            </div>
+          </div>
+          <div class="alert-warn">
+            ${zh
+              ? "<strong>💡 Telnet 保活提醒：</strong>在原厂系统运行 <code>an758x-stock2ubi</code> 期间，部分原厂 Telnet 会话无操作超时会自动退出并中止程序。使用 Web 刷机页时，请<strong>每隔 20–30 秒切回终端按一次回车</strong>保持会话活跃直至刷写完成。另外，<strong>HG5580A/HG5380A</strong>（保留原厂 10 分区 + <code>apps</code> UBI）与 <strong>VSOL V2902A-S</strong>（<code>tcboot.bin</code> / <code>tclinux.bin</code> 128 MiB 布局）刷法独立，请点击下方对应机型卡片查看精确指令！"
+              : "<strong>💡 Telnet Keep-Alive Tip:</strong> Stock Telnet sessions may idle-timeout and kill <code>an758x-stock2ubi</code>. Press a key in the terminal every <strong>20–30 seconds</strong> while using the Web UI. Note that <strong>HG5580A/HG5380A</strong> (stock 10-partition + <code>apps</code> UBI) and <strong>VSOL V2902A-S</strong> (<code>tcboot.bin</code>/<code>tclinux.bin</code>) use dedicated flows — click those models below for exact commands!"}
+          </div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "路径 A（14 款 AN7581 + Nokia XG-040G-MF）：免拆机运行 AN758x-Stock2UBI 备份并写入 U-Boot" : "Track A (14 AN7581 + Nokia XG-040G-MF): Run AN758x-Stock2UBI to Back Up & Install U-Boot", `
+              <p>${zh
+                ? "在原厂系统取得 root Shell 后上传 <code>an758x-stock2ubi</code> 至 <code>/tmp</code> 并启动（默认检查 5.4.55 内核，不同版本可追加 <code>--ignore-kernel-version</code>）："
+                : "Upload <code>an758x-stock2ubi</code> to <code>/tmp</code> on stock firmware and run it as root (append <code>--ignore-kernel-version</code> if stock kernel is not 5.4.55):"}</p>
+              ${codeBlock("chmod +x /tmp/an758x-stock2ubi\n/tmp/an758x-stock2ubi")}
+              <p>${zh
+                ? "浏览器访问 <code>http://&lt;设备IP&gt;:3333/</code>：① <strong>先下载备份所需校准分区</strong>（见下表）；② 上传对应机型的 <code>*-preloader.bin</code>（或 <code>*-firstblock.bin</code>）与 <code>*-bl31-u-boot.fip</code>（来自 <code>pbs05/uboot-an758x</code>）。写入完毕自动重启进入恢复页面。"
+                : "Open <code>http://&lt;device-ip&gt;:3333/</code>: (1) <strong>download and save your calibration/identity partitions</strong> (table below); (2) upload the matching <code>*-preloader.bin</code> (or <code>*-firstblock.bin</code>) + <code>*-bl31-u-boot.fip</code> from <code>pbs05/uboot-an758x</code>. The unit reboots into Web recovery."}</p>
+            `)}
+            ${stepCard(2, zh ? "进入 U-Boot Web 恢复（http://192.168.0.1/）重建 UBI、恢复校准并刷入 OpenONU" : "Open U-Boot Web Recovery (http://192.168.0.1/), Rebuild UBI, Restore Board Data & Flash OpenONU", `
+              <ol>
+                <li>${zh ? "首次进入恢复页面约需 1 分钟（日常进入：上电约 1 秒后按住 <code>Reset</code>）。电脑设同网段 IP <code>192.168.0.2/24</code> 访问 <code>http://192.168.0.1/</code>。" : "First boot into recovery takes ~1 minute (later: hold <code>Reset</code> ~1 s after power-on). Set PC to <code>192.168.0.2/24</code> and open <code>http://192.168.0.1/</code>."}</li>
+                <li>${zh ? "首次安装依次执行：<strong>重建 UBI (Rebuild UBI)</strong> → 写入 <code>*-bl31-u-boot.fip</code> → 恢复对应机型的板级校准卷 → 上传 OpenONU 的 <code>*-squashfs-sysupgrade.itb</code> → 点击 <strong>启动系统 (Boot system)</strong>。" : "First install order: <strong>Rebuild UBI</strong> → write <code>*-bl31-u-boot.fip</code> → restore board-data volume(s) → upload OpenONU <code>*-squashfs-sysupgrade.itb</code> → select <strong>Boot system</strong>."}</li>
+                <li>${zh ? "手动 TTL 备选：NAND <code>0x0</code> 写 <code>*-firstblock.bin</code>（或保留前 <code>0x800</code> 字节擦除态并在 <code>0x800</code> 写 <code>*-preloader.bin</code>），启动时 BL2 请求 FIP 时按 <code>x</code> 经 XMODEM 发送 <code>*-bl31-u-boot.fip</code> 进入 U-Boot Web。后续升级直接走 LuCI <code>sysupgrade</code> 或 Web「刷写系统」。" : "Manual TTL fallback: write <code>*-firstblock.bin</code> at NAND <code>0x0</code> (or <code>*-preloader.bin</code> at <code>0x800</code> keeping <code>0x0..0x7ff</code> erased), press <code>x</code> when BL2 asks for FIP and send <code>*-bl31-u-boot.fip</code> via XMODEM."}</li>
+              </ol>
+            `)}
+            ${stepCard(3, zh ? "路径 B & C：HG5580A/HG5380A 与 VSOL V2902A-S 独立刷机流程" : "Tracks B & C: Dedicated Flows for HG5580A/HG5380A & VSOL V2902A-S", `
+              <ul>
+                <li><strong>FiberHome HG5580A / HG5380A (AN7583)</strong>：${zh ? "保留原厂 10 分区表，UBI 仅占 <code>apps</code> (104 MiB)，<code>factory</code> (5 MiB @ <code>0xe700000</code>) 永不写入！备份 <code>factory/bootloader/bootflag</code> → 重建 UBI → 写已打补丁无签 FIP → 刷 <code>fiberhome_hg5580a-ubi-squashfs-sysupgrade.itb</code> → 验证能启动后再最后刷 <code>preloader.bin</code>（必须与无签 FIP 配套）。" : "Preserves stock 10-partition map (UBI inside 104 MiB <code>apps</code>; 5 MiB <code>factory</code> @ <code>0xe700000</code> untouched). Back up <code>factory/bootloader/bootflag</code> → Rebuild UBI → flash patched unsigned FIP → flash <code>fiberhome_hg5580a-ubi-squashfs-sysupgrade.itb</code> → verify boot → flash <code>preloader.bin</code> last."}</li>
+                <li><strong>VSOL V2902A-S (AN7583)</strong>：${zh ? "128 MiB 原厂对齐布局（严禁擦除 <code>factory</code> 与 <code>art</code>）。推荐原厂 Web 开启 Telnet/SSH（防火墙改 Low + ACL 放行）后 TFTP 下载 <code>tcboot.bin</code> 与 <code>tclinux.bin</code> 写入 <code>bootloader</code> 与双槽 <code>tclinux/tclinux_slave</code>（V1.3.X+ 为 <code>kernel:filesystem</code>），亦可用原厂 U-Boot 2023 串口（<code>admin/stdONU101</code>）刷写。" : "128 MiB stock-aligned layout (NEVER erase <code>factory</code> or <code>art</code>). Recommended solderless install via stock Web ACL Telnet/SSH + TFTP writing <code>tcboot.bin</code> and <code>tclinux.bin</code>, or stock U-Boot 2023 TTL (<code>admin/stdONU101</code>)."}</li>
+              </ul>
+            `)}
+          </div>
+          <div class="mini-table-wrap">
+            <table>
+              <thead><tr>
+                <th>${zh ? "机型 / Profile" : "Model / Profile"}</th>
+                <th>${zh ? "U-Boot 目标" : "U-Boot Target"}</th>
+                <th>${zh ? "原厂必备份分区" : "Mandatory Backup"}</th>
+                <th>${zh ? "目标校准卷与转换" : "Target Volume & Conversion"}</th>
+                <th>${zh ? "单机详单" : "Details"}</th>
+              </tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      if (plat === "rtl9617c") {
+        const rows = DEVICES.filter((d) => d.p === "rtl9617c").map((d) => `
+          <tr>
+            <td><strong>${esc(d.model)}</strong><br/><code>${esc(d.prof)}</code></td>
+            <td><code>${esc(d.g.ub)}</code></td>
+            <td><code>${esc(d.g.fsrc)}</code></td>
+            <td><code>${esc(d.g.fsz)}</code></td>
+            <td><button class="guide-btn" type="button" data-open-prof="${d.prof}">${I18N[lang].guide_btn}</button></td>
+          </tr>`).join("");
+        return `
+          <div class="guide-meta-bar">
+            <h3>${zh ? "Realtek RTL9617C (Taurus) 免拆机刷机指南（10 款机型）" : "Realtek RTL9617C (Taurus) Solderless Flashing Guide (10 Profiles)"}</h3>
+            <div class="guide-links">
+              <a class="guide-link-pill" href="https://github.com/crysister/rtl9617c-migration-tools" target="_blank" rel="noopener">rtl9617c-migration-tools ↗</a>
+              <a class="guide-link-pill" href="https://github.com/lyq1996/rtl9617c-uboot" target="_blank" rel="noopener">rtl9617c-uboot ↗</a>
+              <a class="guide-link-pill" href="https://github.com/crysister/rtl9617c-factory" target="_blank" rel="noopener">rtl9617c-factory ↗</a>
+              <a class="guide-link-pill" href="https://github.com/crysister/rtl9617c-immortalwrt" target="_blank" rel="noopener">rtl9617c-immortalwrt ↗</a>
+            </div>
+          </div>
+          <div class="alert-danger">
+            ${zh
+              ? "<strong>⚠️ 三条 RTL9617C 专属必看警告：</strong>① <strong>U-Boot Web 恢复仅支持 1G 千兆口</strong>（上游 U-Boot 未启用 RTL8221B 2.5G PHY，切勿插 2.5G 口！）；② <strong>旧版 BL2/BL31 警告</strong>：若原机为 2022-05 (<code>PT1570-R10-C</code>) 或 2023-02 (<code>TYFZA1 V1.0.3</code>) 的 BL31 v1.5，须先用 XMODEM 升级新版完整 boot 镜像；③ 从 ImmortalWrt（<code>opkg</code>）刷入 OpenONU（<code>apk</code>）必须 <code>sysupgrade -n</code> 不保留旧配置！"
+              : "<strong>⚠️ Three RTL9617C Critical Warnings:</strong> (1) <strong>U-Boot Web Recovery works on 1G LAN ports ONLY</strong> (RTL8221B 2.5G PHY is disabled in U-Boot); (2) <strong>Legacy BL2/BL31</strong> (May 2022 <code>PT1570-R10-C</code>, Feb 2023 <code>TYFZA1 V1.0.3</code>) must be upgraded to a newer full boot image via XMODEM first; (3) migrating from ImmortalWrt (<code>opkg</code>) to OpenONU (<code>apk</code>) MUST use <code>sysupgrade -n</code>!"}
+          </div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "原厂系统免拆机备份分区 & 刷入 U-Boot（rtl9617c-migration-tools）" : "Back Up Partitions & Flash U-Boot Solderlessly (rtl9617c-migration-tools)", `
+              <p>${zh ? "上传 <code>rtl9617c-migration-tools</code> 到原厂设备 <code>/tmp</code> 并运行：" : "Upload <code>rtl9617c-migration-tools</code> to <code>/tmp</code> on stock firmware and run:"}</p>
+              ${codeBlock("chmod +x /tmp/rtl9617c-migration-tools\n/tmp/rtl9617c-migration-tools")}
+              <p>${zh
+                ? "打开 <code>http://&lt;设备IP&gt;:3333/</code>：① <strong>下载全部物理分区备份</strong>（尤其是 <code>mtd0 boot</code>、<code>mtd1 env</code>、<code>mtd2 env2</code>、<code>mtd4 ubi_device</code>）；② 查看页面自动识别的本机硬件版本，上传对应 <code>u-boot.bin</code>（工具会严格逐字节校验 BL2/BL31 与本机 <code>mtd0</code> 一致才允许写入双 FIP 槽，不动 <code>env/Factory</code>）；③ 出现 <code>Both FIP slots rewritten in /dev/mtd0 ... readback verified</code> 即完成。"
+                : "Open <code>http://&lt;device-ip&gt;:3333/</code>: (1) <strong>download all physical partition backups</strong> (especially <code>mtd0 boot</code>, <code>mtd1 env</code>, <code>mtd2 env2</code>, <code>mtd4 ubi_device</code>); (2) upload the matching <code>u-boot.bin</code> (byte-for-byte BL2/BL31 verification before rewriting both FIP slots in <code>mtd0</code>); (3) wait for <code>Both FIP slots rewritten in /dev/mtd0 ... readback verified</code>."}</p>
+            `)}
+            ${stepCard(2, zh ? "在电脑上生成本机专属 Factory 镜像（rtl9617c-factory）" : "Build Your Device-Specific Factory Image on PC (rtl9617c-factory)", `
+              <p>${zh ? "按机型从刚才备份的 <code>mtd1/mtd2</code>（PT1500 系列）或 <code>mtd4-ubi_device.bin</code>（PT1570 / TYFCA1 / TYFZA1）生成 <code>factory.bin</code>（仅提取 MAC、SN、光校准、Wi-Fi 校准与 FPGA，不含运营商密码）：" : "Generate <code>factory.bin</code> from your backed-up <code>mtd1/mtd2</code> (PT1500) or <code>mtd4-ubi_device.bin</code> (PT1570 / TYFCA1 / TYFZA1):"}</p>
+              ${codeBlock("# Youhua PT1500-H10 / H01 (64 KiB)\nrtl9617c-factory build --model youhua-pt1500-h10-ct-2p5g --env mtd1_env.bin --env2 mtd2_env2.bin -o pt1500-factory.bin\n\n# Youhua PT1570-H10 / R10 (64 KiB)\nrtl9617c-factory build --model youhua-pt1570-h10-cu-2p5g --device mtd4-ubi_device.bin -o pt1570-factory.bin\n\n# Tianyi TYFCA1 (64 KiB)\nrtl9617c-factory build --model tianyi-tyfca1-2p5g --device mtd4-ubi_device.bin -o tyfca1-factory.bin\n\n# Tianyi TYFZA1 FPGA/ASIC (8 MiB, includes ubi_fpga)\nrtl9617c-factory build --model tianyi-tyfza1-2p5g --device mtd4-ubi_device.bin -o tyfza1-factory.bin")}
+            `)}
+            ${stepCard(3, zh ? "进入 U-Boot Web Failsafe（千兆口 · http://192.168.0.1/）刷入 Factory 与 OpenONU .itb" : "Enter U-Boot Web Failsafe (1G Port · http://192.168.0.1/) & Flash Factory + OpenONU .itb", `
+              <ol>
+                <li>${zh ? "断电重启时<strong>按住 Reset 键直至 LED 出现流水灯</strong>，网线连接光猫的 <strong>1G 千兆 LAN 口</strong>（不要接 2.5G 口），电脑设静态 IP <code>192.168.0.2/24</code> 访问 <code>http://192.168.0.1/</code>。" : "Reboot while <strong>holding Reset until LEDs show a marquee</strong>, connect PC to a <strong>1G LAN port</strong> (not 2.5G), set PC IP to <code>192.168.0.2/24</code>, and open <code>http://192.168.0.1/</code>."}</li>
+                <li>${zh ? "在 U-Boot 页面先做整机备份留底，再进入 <strong>Factory</strong> 页上传生成的 <code>*-factory.bin</code>（写入 UBI static <code>factory</code> 卷）。" : "Optionally take a full backup in U-Boot, then upload your generated <code>*-factory.bin</code> on the <strong>Factory</strong> tab."}</li>
+                <li>${zh ? "上传对应机型的 OpenONU <code>openonu-*-rtl9617c-generic-&lt;profile&gt;-squashfs-sysupgrade.itb</code>（全系严格 &lt; 48 MiB、解压内核 &lt; 16 MiB），等待重启完成。" : "Upload the matching OpenONU <code>openonu-*-rtl9617c-generic-&lt;profile&gt;-squashfs-sysupgrade.itb</code> (strictly &lt; 48 MiB .itb and &lt; 16 MiB uncompressed kernel) and reboot."}</li>
+              </ol>
+            `)}
+            ${stepCard(4, zh ? "可选一键安装 Honk（同 Release 附带 .apk）与 BL2 XMODEM 救砖" : "Optional One-Command Honk Install (.apk) & BL2 XMODEM Rescue", `
+              <p>${zh ? "OpenONU RTL9617C 已内置 <code>dae</code> v2.1.3 与外置 <code>vmlinux-btf</code>；如需安装 <code>honk</code>，将同 Release 下载的两个 <code>.apk</code> 传至 <code>/tmp</code> 后执行：" : "OpenONU RTL9617C ships built-in <code>dae</code> v2.1.3 + detached <code>vmlinux-btf</code>. To add <code>honk</code> from the same Release:"}</p>
+              ${codeBlock("apk add --allow-untrusted /tmp/honk-*.apk /tmp/luci-app-honk-*.apk\n# 日常升级前可校验板型与固件：\ncat /tmp/sysinfo/board_name\nsysupgrade -T /tmp/openonu-*-squashfs-sysupgrade.itb")}
+              <p>${zh ? "<strong>BL2 XMODEM 救砖（串口 115200 8N1）：</strong>上电持续按 <code>?????</code> → 输入 <code>M</code> → 输入 <code>F</code> → XMODEM 发送 <code>&lt;board&gt;.fip.bin</code> → 自动重启进 U-Boot Web Failsafe 后再上传完整 <code>&lt;board&gt;.boot.bin</code>（若从 fip1 启动则重新上电即可）。" : "<strong>BL2 XMODEM Rescue (115200 8N1):</strong> hold/spam <code>?</code> on power-on → type <code>M</code> → type <code>F</code> → send <code>&lt;board&gt;.fip.bin</code> via XMODEM → reboot into Web Failsafe and flash full <code>&lt;board&gt;.boot.bin</code>."}</p>
+            `)}
+          </div>
+          <div class="mini-table-wrap">
+            <table>
+              <thead><tr>
+                <th>${zh ? "机型 / Profile" : "Model / Profile"}</th>
+                <th>${zh ? "对应 U-Boot" : "U-Boot Target"}</th>
+                <th>${zh ? "Factory 提取源" : "Factory Source"}</th>
+                <th>${zh ? "Factory 大小" : "Factory Size"}</th>
+                <th>${zh ? "单机详单" : "Details"}</th>
+              </tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      if (plat === "zte") {
+        const rows = DEVICES.filter((d) => d.p === "zte").map((d) => `
+          <tr>
+            <td><strong>${esc(d.model)}</strong><br/><code>${esc(d.prof)}</code></td>
+            <td>${esc(d.g.layout)}</td>
+            <td>${d.g.tr === "zte-zxboot" ? (zh ? "✅ 免改 env" : "✅ No env edit") : d.g.tr === "zte-syzygy" ? (zh ? "🔧 需 Syzygy U-Boot" : "🔧 Syzygy U-Boot") : (zh ? `⚙️ 改 env (${esc(d.g.ubi)})` : `⚙️ Edit env (${esc(d.g.ubi)})`)}</td>
+            <td><button class="guide-btn" type="button" data-open-prof="${d.prof}">${I18N[lang].guide_btn}</button></td>
+          </tr>`).join("");
+        return `
+          <div class="guide-meta-bar">
+            <h3>${zh ? "ZTE ZX279133 / ZX279132 刷机总指南（17 款机型 · 三大引导方案）" : "ZTE ZX279133 / ZX279132 Flashing Guide (17 Profiles · 3 Partition Schemes)"}</h3>
+            <div class="guide-links">
+              <a class="guide-link-pill" href="https://github.com/fxfall/ZWRT/tree/main/docs/flashing" target="_blank" rel="noopener">ZWRT Flashing Docs ↗</a>
+              <a class="guide-link-pill" href="https://github.com/fxfall/zwrt-uboot" target="_blank" rel="noopener">zwrt-uboot ↗</a>
+            </div>
+          </div>
+          <div class="alert-warn">
+            ${zh
+              ? "<strong>⚡ 五条 ZTE TTL 安全铁律：</strong>① 仅用 <strong>3.3V USB-TTL</strong>，只接 <code>TX/RX/GND</code>（严禁接 <code>VCC</code>！常见 4-pin 焊盘左起方焊盘：<code>VCC(空)-TXD-RXD-GND</code>），波特率 <code>115200 8N1</code> 无流控；② TFTP 服务端（Tftpd64 / dnsmasq）务必在电脑防火墙放行 <strong>UDP 69</strong>；③ <strong>先 TFTP 启动 <code>*-initramfs.itb</code> 内存版（切勿 <code>saveenv</code>）</strong>并备份全部只读校准分区；④ 需要改 <code>mtdparts</code>/<code>bootcmd</code> 的机型，一律在 <code>sysupgrade -n</code> 刷完重启瞬间再改；⑤ 严禁跨机型照搬 <code>mtdparts</code> 偏移（如 <code>F7015TV3</code> 是 <code>0x900000</code>、<code>F7005MV3</code> 是 <code>0x700000</code>、<code>SK-D849N-CU</code> 是 <code>0x200000</code>）！"
+              : "<strong>⚡ Five ZTE TTL Golden Rules:</strong> (1) <strong>3.3V USB-TTL only</strong>, TX/RX/GND only (NEVER VCC; common 4-pin pad order from square pad: <code>VCC(NC)-TXD-RXD-GND</code>), <code>115200 8N1</code>; (2) allow <strong>UDP 69</strong> in PC firewall for TFTP; (3) <strong>always TFTP-boot <code>*-initramfs.itb</code> first (NO <code>saveenv</code>)</strong> and back up all RO calibration partitions; (4) edit <code>mtdparts</code>/<code>bootcmd</code> ONLY on reboot after <code>sysupgrade -n</code> succeeds; (5) never copy offsets across boards (<code>F7015TV3=0x900000</code>, <code>F7005MV3=0x700000</code>, <code>SK-D849N-CU=0x200000</code>)!"}
+          </div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "通用第 1 步：TTL + TFTP 零风险内存引导（切勿 saveenv）" : "Universal Step 1: Zero-Risk TTL + TFTP RAM Boot (No saveenv)", `
+              <p>${zh ? "电脑网线直连 LAN 口并设静态 IP <code>192.168.1.100/24</code>，启动 TFTP 放行 UDP 69，上电串口连按回车/空格/<code>Ctrl+C</code> 进 U-Boot 后执行 <code>printenv</code> 与 <code>mtd list</code> 留档，再加载内存版（Wi-Fi/512M 机型加 <code>initrd_high 0x8f800000</code> 避免撞 WOE 保留区）：" : "Connect Ethernet to LAN, set PC IP to <code>192.168.1.100/24</code>, start TFTP (allow UDP 69), interrupt U-Boot, archive <code>printenv</code> & <code>mtd list</code>, then RAM-boot:"}</p>
+              ${codeBlock("setenv ipaddr 192.168.1.1\nsetenv serverip 192.168.1.100\nsetenv initrd_high 0x8f800000   # Wi-Fi 6/7 及 512M 机型必加\ntftpboot 0x88000000 openonu-*-zte-zx279133-<profile>-initramfs.itb\n# 按机型选择 bootm 配置节点（详见下方各机型单页）：\n# nand-ubi 机型:      bootm 0x88000000#config-1\n# SG350H/HX5-9saLite: bootm 0x88000000\n# SK-D840N/SK-D847N:  bootm 0x88000000#conf@133\n# G7615 (ZX279132):   bootm 0x88000000#conf@132SG")}
+            `)}
+            ${stepCard(2, zh ? "通用第 2 步：进入内存版核对 /proc/mtd 并完整备份只读校准分区" : "Universal Step 2: Verify /proc/mtd & Back Up All RO Calibration Partitions", `
+              <p>${zh ? "进入内存系统（<code>https://192.168.1.1</code> 或 <code>ssh root@192.168.1.1</code> 无密码）后，先核对分区表并将 <code>u-boot</code>、<code>others</code>、<code>parameter tags</code>、<code>wlan</code>、<code>usercfg</code>、<code>middle/preplugin</code> 等只读分区拉回电脑保存：" : "Inside RAM OpenONU (<code>ssh root@192.168.1.1</code>, empty password), inspect <code>/proc/mtd</code> and archive every RO factory/calibration partition to your PC:"}</p>
+              ${codeBlock("cat /proc/mtd\nmkdir -p /tmp/bak\nfor n in 0 1 2 3 4 5; do [ -e /dev/mtd$n ] && dd if=/dev/mtd${n}ro of=/tmp/bak/mtd${n}.bin bs=131072; done\n# 电脑端拉回：scp -O root@192.168.1.1:/tmp/bak/*.bin ./")}
+            `)}
+            ${stepCard(3, zh ? "按三种引导方案执行持久化刷入（点击下方具体机型获取精确命令）" : "Persistent Install by Partition Scheme (Click Your Model Below for Exact Commands)", `
+              <ul>
+                <li><strong>${zh ? "方案 A · zxboot-ubi 免改 env（4 款）" : "Scheme A · zxboot-ubi (No Env Edit, 4 Models)"}</strong>：<code>star_sg350h</code> / <code>cmdc_hx5-9salite</code> / <code>skyworth_sk-d840n</code> / <code>skyworth_sk-d847n</code> — ${zh ? "上传 <code>*-squashfs-sysupgrade.bin</code> 至 <code>/tmp</code>，直接执行 <code>sysupgrade -n /tmp/*-squashfs-sysupgrade.bin</code> 即可自动重启进入持久化系统，<strong>全程无需修改 U-Boot 环境变量</strong>！" : "upload <code>*-squashfs-sysupgrade.bin</code> to <code>/tmp</code> and run <code>sysupgrade -n</code> — boots persistently with <strong>zero U-Boot env edits</strong>!"}</li>
+                <li><strong>${zh ? "方案 B · 标准 nand-ubi（12 款）" : "Scheme B · Standard nand-ubi (12 Models)"}</strong>：${zh ? "先在内存版 <code>ubiformat /dev/mtdX -y</code>（编号依机型为 <code>mtd4/5/7</code>）并执行 <code>sysupgrade -n</code>；<strong>在触发重启的瞬间中断进 U-Boot</strong>，粘贴该机型专属 <code>setenv mtdparts</code>、<code>setenv bootcmd</code>（及 <code>initrd_high</code>）并 <code>saveenv && reset</code>。请务必点击下方对应机型按钮复制精确命令！" : "run <code>ubiformat /dev/mtdX -y</code> (<code>mtd4/5/7</code> per model) then <code>sysupgrade -n</code>; <strong>interrupt U-Boot immediately on reboot</strong> and save your exact model's <code>mtdparts</code> & <code>bootcmd</code>. Click your exact model below for copy-ready commands!"}</li>
+                <li><strong>${zh ? "方案 C · Syzygy 双 UBI（ZX279132 G7615）" : "Scheme C · Syzygy Dual-UBI (ZX279132 G7615)"}</strong>：${zh ? "原厂 2016.01 U-Boot 仅限 <code>#conf@132SG</code> 内存引导（可用自定义宏 <code>owrt</code> 绕开 <code>bootzpon</code> 自愈）；持久化 <code>sysupgrade.bin</code> 须先刷现代 Syzygy U-Boot，否则 <code>platform.sh</code> 自动拒绝写入防变砖。<strong>电信版 CT (vid=141) 光校准在 <code>wlan</code> 尾部 <code>0x008c0208</code>，绝不可擦除！</strong>" : "Stock 2016.01 U-Boot only supports <code>#conf@132SG</code> RAM boot (use custom macro <code>owrt</code>); persistent <code>sysupgrade.bin</code> requires modern Syzygy U-Boot. <strong>Telecom CT (vid=141) stores BOSA cal in <code>wlan</code> tail <code>0x008c0208</code> — NEVER erase!</strong>"}</li>
+              </ul>
+            `)}
+            ${stepCard(4, zh ? "进阶可选：免改原厂 Stage-1/2 安装 zwrt-uboot Web 恢复引导" : "Optional: Install fxfall/zwrt-uboot Chainloaded Web Recovery", `
+              <p>${zh ? "G7615AV5、G7615V2、F7615MV3、SG350H 等支持 <code>fxfall/zwrt-uboot</code> 单文件静态安装器（零改动原厂 Stage-1/2，仅用引导分区尾部空闲空间建 Slot A/B 双槽，支持 <code>--uninstall</code> 一键无损还原）：" : "Models like G7615AV5, G7615V2, F7615MV3, and SG350H support the single-binary <code>fxfall/zwrt-uboot</code> chainloader (zero modification to stock Stage-1/2, dual Slot A/B, reversible via <code>--uninstall</code>):"}</p>
+              ${codeBlock("chmod +x /tmp/zwrt-uboot-install-<board>\n/tmp/zwrt-uboot-install-<board> --check   # 只读体检（0 字节写入）\n# 在 ZWRT/OpenONU 下需先解锁只读 u-boot 分区：insmod mtd-rw i_want_a_brick=1\n/tmp/zwrt-uboot-install-<board> --flash   # 自动备份 /tmp/zwrt-boot-backup-*.bin")}
+            `)}
+          </div>
+          <div class="mini-table-wrap">
+            <table>
+              <thead><tr>
+                <th>${zh ? "机型 / Profile" : "Model / Profile"}</th>
+                <th>${zh ? "闪存分区方案" : "Partition Layout"}</th>
+                <th>${zh ? "环境变量要求" : "U-Boot Env"}</th>
+                <th>${zh ? "单机精确命令" : "Exact Guide"}</th>
+              </tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      if (plat === "zx279128") {
+        return `
+          <div class="guide-meta-bar">
+            <h3>${zh ? "ZTE ZX279128 (ZXHN Z500 HW V11, ARMv7) 详细刷机指南" : "ZTE ZX279128 (ZXHN Z500 HW V11, ARMv7) Detailed Flashing Guide"}</h3>
+            <div class="guide-links">
+              <a class="guide-link-pill" href="https://github.com/fxfall/ZWRT/blob/main/docs/flashing/ttl-flash-zxhn-z500.md" target="_blank" rel="noopener">ZWRT Z500 Guide ↗</a>
+            </div>
+          </div>
+          <div class="alert-danger">
+            ${zh
+              ? "<strong>🛡️ 原厂双槽安全保护红线：</strong><code>mtd1 Bootloader</code>、<code>mtd6 kernel1</code>（原厂恢复锚点）、<code>mtd11 slot_c</code>、<code>mtd12 slot_b</code> 一律<strong>只读保留，绝不擦写</strong>！全程<strong>不改动原厂 U-Boot、不执行 <code>saveenv</code></strong>。持久化仅写入 <code>mtd8 kernel2</code>、<code>mtd9 openwrt</code> (8 MiB) 与 <code>mtd13 vendor_header</code>，<code>mtd10 rootfs_data</code> (66 MiB UBI) 作为可写 <code>/overlay</code>。"
+              : "<strong>🛡️ Stock Dual-Slot Fail-Safe Red Line:</strong> NEVER erase <code>mtd1 Bootloader</code>, <code>mtd6 kernel1</code> (stock anchor), <code>mtd11 slot_c</code>, or <code>mtd12 slot_b</code>! Never modify stock U-Boot or run <code>saveenv</code>. Persistence writes only <code>mtd8 kernel2</code>, <code>mtd9 openwrt</code> (8 MiB), and <code>mtd13 vendor_header</code>, with 66 MiB UBI overlay on <code>mtd10 rootfs_data</code>."}
+          </div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "连接 3.3V 串口（115200 8N1）并登录原厂 U-Boot" : "Connect 3.3V Serial (115200 8N1) & Enter Stock U-Boot", `
+              <ol>
+                <li>${zh ? "网线接 Z500 的 <strong>LAN1</strong>，电脑设静态 IP <code>192.168.10.128/24</code> 并启动 TFTP 服务（放行 UDP 69），将 <code>*-initramfs.uImage</code> 放入 TFTP 根目录。" : "Connect PC to <strong>LAN1</strong> with static IP <code>192.168.10.128/24</code>, start TFTP (allow UDP 69) with <code>*-initramfs.uImage</code>."}</li>
+                <li>${zh ? "上电看到 <code>Press 1 means entering boot mode</code> 时立即发送 <code>1</code>，提示密码时输入原厂 U-Boot 密码：<code>5cE080@fyBD</code>。" : "Send <code>1</code> when prompted <code>Press 1 means entering boot mode</code>, then enter password <code>5cE080@fyBD</code>."}</li>
+                <li>${zh ? "设置 U-Boot 网络并 <code>ping</code> 通主机（首次 ping 可能因 PHY 协商失败，重试一次看到 <code>is alive</code> 再继续）：" : "Configure U-Boot networking and confirm <code>ping</code> shows <code>is alive</code>:"}</li>
+              </ol>
+              ${codeBlock("setenv ipaddr 192.168.10.244\nsetenv serverip 192.168.10.128\nsetenv netmask 255.255.255.0\nping 192.168.10.128")}
+            `)}
+            ${stepCard(2, zh ? "TFTP 引导 RAM 内存版固件（Load/Entry = 0x42800040）" : "TFTP-Boot RAM initramfs Image (Load/Entry = 0x42800040)", `
+              ${codeBlock("tftp 0x44000000 openonu-*-zx279128-generic-zte_zxhn-z500-initramfs.uImage\nbootm 0x44000000")}
+              <p>${zh ? "启动完成后将 PC 改为 <code>192.168.1.100/24</code>，即可访问 <code>https://192.168.1.1</code> 或 <code>ssh root@192.168.1.1</code>（空密码）。先备份 <code>mtd2 tag</code>、<code>mtd3 wifi</code>、<code>mtd4 usercfg</code> 及 <code>mtd8/mtd9/mtd13</code> 到电脑！" : "Change PC IP to <code>192.168.1.100/24</code> to access <code>https://192.168.1.1</code> / <code>ssh root@192.168.1.1</code>. Back up <code>mtd2 tag</code>, <code>mtd3 wifi</code>, <code>mtd4 usercfg</code>, and <code>mtd8/9/13</code> first!"}</p>
+            `)}
+            ${stepCard(3, zh ? "单文件 sysupgrade -n 写入持久化 NAND（自动拆分写 mtd9/mtd8/mtd13）" : "Flash Single-File squashfs-sysupgrade.bin (Auto-Splits mtd9/mtd8/mtd13)", `
+              <p>${zh ? "⚠️ 内存版 <code>/tmp</code> 空间有限（超过 ~10 MiB 可能触发内存不足重启），建议用 <code>scp</code> 仅传单文件 <code>*-squashfs-sysupgrade.bin</code>（约 6–7 MiB）后立刻升级：" : "⚠️ RAM <code>/tmp</code> is tight on 128 MiB DDR (~10 MiB ceiling); copy only the single <code>*-squashfs-sysupgrade.bin</code> (~6–7 MiB) and run:"}</p>
+              ${codeBlock("# PC 端上传：\nscp -O openonu-*-zx279128-generic-zte_zxhn-z500-squashfs-sysupgrade.bin root@192.168.1.1:/tmp/\n# 设备端刷入（platform.sh 自动校验 14 分区表并拆分写 mtd9/mtd8/mtd13）：\nsysupgrade -n /tmp/openonu-*-zte_zxhn-z500-squashfs-sysupgrade.bin")}
+              <p>${zh ? "重启后即冷启动进入持久化 OpenONU（<code>mtd9 openwrt</code> 仅 8 MiB，额外大插件请安装到 66 MiB <code>/overlay</code>；后续日常升级直接在 LuCI 上传或执行 <code>sysupgrade</code> 即可保留配置）。" : "Device cold-boots into persistent OpenONU (install extra packages to the 66 MiB <code>/overlay</code> on <code>mtd10</code>; subsequent upgrades keep config)."}</p>
+            `)}
+          </div>
+          ${modelChipsHtml("zx279128")}`;
+      }
+
+      // Broadcom BCM685xx
+      return `
+        <div class="guide-meta-bar">
+          <h3>${zh ? "Broadcom BCM685xx（天翼 TEWA-1108V 2.5G）纯源码免拆机迁移指南" : "Broadcom BCM685xx (Tianyi TEWA-1108V 2.5G) Pure-Source Solderless Guide"}</h3>
+          <div class="guide-links">
+            <a class="guide-link-pill" href="https://github.com/crysister/bcm685xx-factory" target="_blank" rel="noopener">bcm685xx-factory ↗</a>
+            <a class="guide-link-pill" href="https://github.com/crysister/bcm685xx-migration-tools" target="_blank" rel="noopener">bcm685xx-migration-tools ↗</a>
+            <a class="guide-link-pill" href="https://github.com/crysister/bcm685xx-uboot" target="_blank" rel="noopener">bcm685xx-uboot ↗</a>
+            <a class="guide-link-pill" href="https://github.com/crysister/bcm685xx-immortalwrt" target="_blank" rel="noopener">bcm685xx-immortalwrt ↗</a>
+          </div>
+        </div>
+        <div class="alert-info">
+          ${zh
+            ? "<strong>✨ 一站式纯源码全套产物：</strong>OpenONU 的 Broadcom Release 已同包源码编译并附带全部 6 项核心文件：<code>*-squashfs-sysupgrade.itb</code>、<code>*-initramfs-recovery.itb</code>、<code>openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin</code>（U-Boot 2026.07）、<code>bcm685xx-factory-aarch64-static</code>、<code>bcm685xx-factory-x86_64-linux</code> 与 <code>bcm685xx-migration-tools-aarch64-static</code> —— 无需到处拼凑工具，且严格采用 <code>vol_id &gt;= 20</code> 隔离，<strong>零改动原厂卷 <code>0..18</code>，随时可一键回滚原厂！</strong>"
+            : "<strong>✨ All-in-One Pure-Source Release Bundle:</strong> The OpenONU Broadcom Release includes all 6 source-built files together: <code>*-squashfs-sysupgrade.itb</code>, <code>*-initramfs-recovery.itb</code>, <code>openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin</code> (U-Boot 2026.07), <code>bcm685xx-factory-aarch64-static</code>, <code>bcm685xx-factory-x86_64-linux</code>, and <code>bcm685xx-migration-tools-aarch64-static</code>. Strict <code>vol_id &gt;= 20</code> isolation leaves stock volumes <code>0..18</code> untouched and fully reversible!"}
+        </div>
+        <div class="guide-steps">
+          ${stepCard(1, zh ? "在原厂系统一键提取并校验 64 KiB factory.bin（必须妥善保存到电脑！）" : "Back Up & Verify 64 KiB factory.bin on Stock Firmware (Save to PC!)", `
+            <p>${zh ? "上传 <code>bcm685xx-factory-aarch64-static</code> 至原厂 BCM6856 (Linux 4.19) 光猫的 <code>/tmp</code> 并执行（自动提取 MAC、SN、<code>GN28L97B</code> 光校准、scratchpad 与 licenses，主动排除 Wi-Fi/PPPoE 隐私密码）：" : "Upload <code>bcm685xx-factory-aarch64-static</code> to <code>/tmp</code> on stock Linux 4.19 and run (packs MAC, SN, <code>GN28L97B</code> optical cal, scratchpad & licenses while excluding personal credentials):"}</p>
+            ${codeBlock("chmod +x /tmp/bcm685xx-factory-aarch64-static\n/tmp/bcm685xx-factory-aarch64-static backup -o /tmp/factory.bin --raw-dir /tmp/stock-raw\n# 下载 /tmp/factory.bin 与 /tmp/stock-raw 到电脑，并用 PC 版校验双 CRC32：\n./bcm685xx-factory-x86_64-linux inspect factory.bin")}
+          `)}
+          ${stepCard(2, zh ? "免拆机安装 U-Boot 2026.07（Web 向导 :3333 或 CLI，双阶段防砖校验）" : "Install U-Boot 2026.07 Solderlessly (Web Wizard :3333 or CLI)", `
+            <p>${zh ? "上传 <code>bcm685xx-migration-tools-aarch64-static</code> 与 <code>openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin</code> 至 <code>/tmp</code>：" : "Upload <code>bcm685xx-migration-tools-aarch64-static</code> and <code>openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin</code> to <code>/tmp</code>:"}</p>
+            ${codeBlock("chmod +x /tmp/bcm685xx-migration-tools-aarch64-static\n# 方式 A · 中英文 Web 3 步向导（推荐，打开 http://<设备IP>:3333 备份原机分区并上传 u-boot.bin）：\n/tmp/bcm685xx-migration-tools-aarch64-static\n\n# 方式 B · CLI 只读检查 → 干跑 → 正式安装（自动备份 loader 至 /tmp/tewa1108v-loader-backup.bin）：\n/tmp/bcm685xx-migration-tools-aarch64-static --check\n/tmp/bcm685xx-migration-tools-aarch64-static --dry-run /tmp/openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin\n/tmp/bcm685xx-migration-tools-aarch64-static --install /tmp/openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin")}
+            <p>${zh ? "工具自动核验 U-Boot 大小 (64 KiB–1.2 MiB)、ARM64 入口与内嵌 FDT，写入独立 <code>tewa_uboot</code> (vol_id=20) 并按 <strong>PEB 5 → PEB 2</strong> 顺序安全更新 <code>uEnv</code>。如需还原原厂启动链，随时运行 <code>--uninstall</code> 即可。" : "Validates U-Boot size/entry/FDT, stages <code>tewa_uboot</code> (vol_id=20), and updates <code>uEnv</code> in <strong>PEB 5 → PEB 2</strong> order. Run <code>--uninstall</code> anytime to restore stock bootcmd."}</p>
+          `)}
+          ${stepCard(3, zh ? "进入 U-Boot Web 恢复（http://192.168.1.1）刷入 factory.bin 与 OpenONU .itb" : "Open U-Boot Web Recovery (http://192.168.1.1) & Flash factory.bin + OpenONU .itb", `
+            <ol>
+              <li>${zh ? "安装完成后自动重启进入恢复模式（日常进入：按住 <code>Reset</code> 上电直至 6 灯跑马灯）。<strong>全部 4 个网口（含 2.5G YT8821C/RTL8221B 与 3×1G）均可用</strong>，内置 DHCP，浏览器直接访问 <code>http://192.168.1.1/</code>。" : "Device boots directly into recovery (later: hold <code>Reset</code> at power-on until 6-LED marquee). <strong>All 4 ports (including 2.5G YT8821C/RTL8221B and 3×1G) work</strong> with built-in DHCP at <code>http://192.168.1.1/</code>."}</li>
+              <li>${zh ? "先上传第 1 步保存的 64 KiB <code>factory.bin</code> 到 <code>factory</code> 卷（U-Boot 内置魔数与 CRC32 校验）。" : "Upload your 64 KiB <code>factory.bin</code> to the <code>factory</code> volume first (CRC32-verified by U-Boot)."}</li>
+              <li>${zh ? "再上传 <code>openonu-*-bcmbca-generic-tianyi_tewa_1108v-squashfs-sysupgrade.itb</code>（已通过 &lt; 128 MiB 体积与 &lt; 32 MiB 内核 PMC 边界硬门禁）并重启。" : "Upload <code>openonu-*-bcmbca-generic-tianyi_tewa_1108v-squashfs-sysupgrade.itb</code> (CI-gated &lt; 128 MiB .itb and &lt; 32 MiB kernel below 0x04000000 PMC boundary) and reboot."}</li>
+            </ol>
+          `)}
+          ${stepCard(4, zh ? "首次登录、日常升级与内存救援" : "First Login, Sysupgrade & RAM Recovery", `
+            <p>${zh ? "重启访问 <code>https://192.168.1.1</code>，固件已预装 <code>/usr/sbin/bcm685xx-factory</code>、8 核 Runner 硬件卸载、10G PON OMCI、超频与 FXS 全部组件。从 ImmortalWrt（<code>opkg</code>）迁移至 OpenONU（<code>apk</code>）请执行 <code>sysupgrade -n</code>；遇到故障可在 U-Boot 上传 <code>*-initramfs-recovery.itb</code> 内存启动救援，或切换回原厂双槽 <code>bootfs1/2</code>。" : "Open <code>https://192.168.1.1</code>. Built-in <code>/usr/sbin/bcm685xx-factory</code>, 8-core Runner offload, 10G PON OMCI, OC & FXS are ready out of the box. Use <code>sysupgrade -n</code> when migrating from ImmortalWrt (<code>opkg</code>), or RAM-boot <code>*-initramfs-recovery.itb</code> for recovery."}</p>
+          `)}
+        </div>
+        ${modelChipsHtml("bcmbca")}`;
+    }
+
+    function buildDeviceModalHtml(d) {
+      const zh = lang === "zh";
+      const g = d.g;
+      const kv = (items) => `<div class="modal-kv">${items.map(([k, v]) => `<div class="kv-item"><span>${k}</span><strong>${v}</strong></div>`).join("")}</div>`;
+
+      if (g.tr === "airoha-ubi") {
+        const sub = d.tag === "AN7583" ? "an7583" : "an7581";
+        const convHtml = g.conv === "fh"
+          ? (zh ? `使用 <a href="https://github.com/pbs05/fiberhome-factory" target="_blank" rel="noopener"><strong>pbs05/fiberhome-factory</strong></a> 导入原厂 <code>factory</code> 备份，确认 MAC / PON SN / APONCAL 校准无误后导出标准 <strong>1 MiB</strong> 镜像，再写入 UBI <code>factory</code> 卷。` : `Open your stock <code>factory</code> dump in <a href="https://github.com/pbs05/fiberhome-factory" target="_blank" rel="noopener"><strong>pbs05/fiberhome-factory</strong></a>, verify MAC / PON SN / APONCAL, export the <strong>1 MiB</strong> image, and write it to UBI <code>factory</code>.`)
+          : g.conv === "an4"
+          ? (zh ? `使用 <a href="https://github.com/qwe3017/h3c-hm2004du-factory" target="_blank" rel="noopener"><strong>AN758X-Factory</strong></a> 切换到 <code>AN4475 (10G PON)</code> 机型，导入 <code>mtd9 (fhdata)</code> 导出 <strong>2 MiB AN4-2MiB</strong> 容器，再通过 U-Boot Web 或 <code>ubiupdatevol</code> 写入 UBI <code>factory</code> 卷。` : `Open <code>mtd9 (fhdata)</code> in <a href="https://github.com/qwe3017/h3c-hm2004du-factory" target="_blank" rel="noopener"><strong>AN758X-Factory</strong></a> (select <code>AN4475</code>), export the <strong>2 MiB AN4-2MiB</strong> image, and write it to UBI <code>factory</code>.`)
+          : g.conv === "h3c"
+          ? (zh ? `使用 <a href="https://github.com/qwe3017/h3c-hm2004du-factory" target="_blank" rel="noopener"><strong>AN758X-Factory</strong></a> <strong>同时打开</strong> <code>mtd14_reservearea.bin</code>（标签 MAC/上行校准/MT7916 EEPROM）与 <code>mtd13_h3c.bin</code>（下行 UX3326 288B 校准），导出 <strong>1 MiB H3C-1MiB</strong> 镜像后写入 UBI <code>factory</code> 卷（支持命令行：<code>an758x-factory mtd14_reservearea.bin mtd13_h3c.bin</code>）。` : `Load <strong>BOTH</strong> <code>mtd14_reservearea.bin</code> (AL-MAC, upstream PON cal, MT7916 EEPROM) and <code>mtd13_h3c.bin</code> (downstream UX3326 cal) into <a href="https://github.com/qwe3017/h3c-hm2004du-factory" target="_blank" rel="noopener"><strong>AN758X-Factory</strong></a>, export the <strong>1 MiB H3C-1MiB</strong> image, and write to UBI <code>factory</code>.`)
+          : (zh ? `直接将原厂备份的 <code>${esc(g.bak)}</code> 通过 U-Boot Web 或 LuCI「网络 → PON → 配置 → PON board data」写入对应 <code>${esc(g.vol)}</code> UBI 卷，无需转换。` : `Restore your backed-up <code>${esc(g.bak)}</code> directly to UBI volume(s) <code>${esc(g.vol)}</code> via U-Boot Web or LuCI (Network → PON → PON board data).`);
+        return `
+          ${kv([
+            [zh ? "编译 Profile" : "Build Profile", `<code>${esc(d.prof)}</code>`],
+            [zh ? "U-Boot 目标 (uboot-an758x)" : "U-Boot Target", `<code>${esc(g.ub)}</code> (${esc(g.flash)})`],
+            [zh ? "必备份原厂分区" : "Mandatory Backup", `<code>${esc(g.bak)}</code>`],
+            [zh ? "OpenONU 固件名" : "OpenONU Firmware", `<code>*-airoha-${sub}-${esc(d.prof)}-squashfs-sysupgrade.itb</code>`]
+          ])}
+          <div class="alert-warn"><strong>${zh ? "本机要点：" : "Device Notes:"}</strong> ${esc(zh ? g.nz : g.ne)}</div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "在原厂系统运行 AN758x-Stock2UBI 备份与刷入恢复引导" : "Run AN758x-Stock2UBI on Stock Firmware", `
+              ${codeBlock("# 上传 an758x-stock2ubi 至 /tmp 后执行（每隔 20-30s 按一次回车防止 Telnet 超时）\nchmod +x /tmp/an758x-stock2ubi\n/tmp/an758x-stock2ubi")}
+              <p>${zh ? `访问 <code>http://&lt;设备IP&gt;:3333/</code>：先完整下载备份 <code>${esc(g.bak)}</code>（建议顺手备份全部 MTD 分区），再上传 <code>uboot-an758x</code> 的 <code>${esc(g.ub)}</code> 对应的 <code>*-preloader.bin</code>（或 <code>*-firstblock.bin</code>）与 <code>*-bl31-u-boot.fip</code>，刷完自动重启。` : `Open <code>http://&lt;device-ip&gt;:3333/</code>: back up <code>${esc(g.bak)}</code> (plus all MTD partitions), then upload <code>${esc(g.ub)}</code> <code>*-preloader.bin</code> (or <code>*-firstblock.bin</code>) + <code>*-bl31-u-boot.fip</code>.`}</p>
+            `)}
+            ${stepCard(2, zh ? "进入 U-Boot Web（http://192.168.0.1/）重建 UBI 并刷入固件" : "U-Boot Web (http://192.168.0.1/): Rebuild UBI & Flash", `
+              <p>${zh ? `首次重启约等 1 分钟（以后可上电 1 秒后按住 Reset 进入），电脑设 <code>192.168.0.2/24</code> 访问 <code>http://192.168.0.1/</code>，依次执行：<strong>重建 UBI</strong> → 写 <code>*-bl31-u-boot.fip</code> → 恢复校准数据 → 上传 <code>openonu-*-airoha-${sub}-${esc(d.prof)}-squashfs-sysupgrade.itb</code> → <strong>启动系统</strong>。` : `Wait ~1 min on first boot (later hold Reset ~1 s after power-on), set PC to <code>192.168.0.2/24</code>, open <code>http://192.168.0.1/</code>: <strong>Rebuild UBI</strong> → write <code>*-bl31-u-boot.fip</code> → restore board data → upload <code>openonu-*-airoha-${sub}-${esc(d.prof)}-squashfs-sysupgrade.itb</code> → <strong>Boot system</strong>.`}</p>
+            `)}
+            ${stepCard(3, zh ? "恢复本机校准与身份数据" : "Restore Board Calibration & Identity", `<p>${convHtml}</p>`)}
+            ${stepCard(4, zh ? "后续升级与 XMODEM 救援" : "Future Upgrades & XMODEM Rescue", `
+              <p>${zh ? "后续更新直接在 LuCI 刷入新 <code>*-squashfs-sysupgrade.itb</code>（从 ImmortalWrt <code>opkg</code> 跨刷 OpenONU <code>apk</code> 请务必执行 <code>sysupgrade -n</code>）。若误刷 FIP，在串口 BL2 请求 FIP 时按 <code>x</code> 经 XMODEM 临时发送 <code>*-bl31-u-boot.fip</code> 即可无损救回。" : "Later upgrades use standard <code>sysupgrade</code> (use <code>sysupgrade -n</code> when migrating from ImmortalWrt <code>opkg</code>). If FIP breaks, press <code>x</code> over serial when BL2 requests FIP and send <code>*-bl31-u-boot.fip</code> via XMODEM."}</p>
+            `)}
+          </div>`;
+      }
+
+      if (g.tr === "airoha-hg5580a") {
+        return `
+          ${kv([
+            [zh ? "编译 Profile" : "Build Profile", `<code>fiberhome_hg5580a-ubi</code> (${zh ? "HG5580A / HG5380A 双机通刷" : "Universal HG5580A/HG5380A"})`],
+            [zh ? "分区布局" : "Flash Layout", zh ? "保留原厂 10 分区；UBI 占 apps (104 MiB)" : "Keeps stock 10 partitions; UBI in apps (104 MiB)"],
+            [zh ? "必备份分区" : "Mandatory Backup", "<code>factory</code> (5 MiB @ 0xe700000), <code>bootloader</code>, <code>bootflag</code>, <code>KernelA/RootfsA</code>"],
+            [zh ? "上游参考" : "Upstream", `<a href="https://github.com/Li-tian-suo/ponwrt-hg5380a" target="_blank" rel="noopener">Li-tian-suo/ponwrt-hg5380a ↗</a>`]
+          ])}
+          <div class="alert-danger">${zh ? "<strong>⚠️ BL2 与 FIP 必须配套：</strong>原厂 BL2 会校验 FIP 证书链，而开源无签 FIP 必须搭配已打 <code>dyn_disable_auth()</code> 补丁的 BL2（<code>preloader.bin</code>）。务必按「先备份 → 重建 UBI → 写 FIP → 刷系统 → 验证通过后再最后刷 BL2」顺序操作！" : "<strong>⚠️ Matched BL2 + FIP Required:</strong> Stock BL2 enforces FIP signatures; our unsigned FIP requires patched BL2 (<code>preloader.bin</code>). Always flash BL2 LAST only after UBI FIP + system boot are verified!"}</div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "连接串口（115200 8N1）与网线，备份全部关键分区" : "Connect Serial (115200 8N1) & Back Up All Critical Partitions", `
+              <p>${zh ? "网线接 <strong>lan1 (2.5G)</strong> 或 lan2–lan4，PC 设 <code>192.168.0.2/24</code>。在 Web 恢复页（<code>http://192.168.0.1/</code> → Backup）或 PowerShell 批量脚本备份 <code>factory</code>（永不写入但丢了不可恢复）、<code>bootloader</code>、<code>bootflag</code>、<code>KernelA</code>、<code>RootfsA</code>：" : "Connect PC (<code>192.168.0.2/24</code>) to lan1–lan4. Back up <code>factory</code>, <code>bootloader</code>, <code>bootflag</code>, <code>KernelA</code>, <code>RootfsA</code> via Web Backup or script:"}</p>
+              ${codeBlock("# 原厂 U-Boot 命令行备选读取 factory (5 MiB)：\nmtd read factory 0x88000000 0x0 0x500000\n# 或使用上游批量备份脚本：\n.\\tools\\backup-via-web.ps1")}
+            `)}
+            ${stepCard(2, zh ? "三步安装：重建 UBI → 写入无签 FIP → 刷入 OpenONU 系统" : "3-Step Install: Rebuild UBI → Write FIP → Install OpenONU", `
+              <ol>
+                <li><strong>Web → Flash → UBI operations → Rebuild UBI</strong>（${zh ? "格式化 104 MiB <code>apps</code> 建立 <code>fip/ubootenv/ubootenv2/bosa/ri</code>；此时原厂 bootloader 未动，断电仍可回原厂" : "formats 104 MiB <code>apps</code>; stock bootloader untouched"}）。</li>
+                <li><strong>Web → Flash → Flash U-Boot</strong>：${zh ? "上传配套无签 <code>an7583-fiberhome-hg5580a-bl31-u-boot.fip</code> 写入 UBI <code>fip</code> 卷。" : "upload patched <code>an7583-fiberhome-hg5580a-bl31-u-boot.fip</code>."}</li>
+                <li><strong>Web → Flash → Install system</strong>：${zh ? "上传 <code>openonu-*-airoha-an7583-fiberhome_hg5580a-ubi-squashfs-sysupgrade.itb</code>，完成后点击 <strong>Boot system</strong> 验证系统与光口正常。" : "upload <code>openonu-*-airoha-an7583-fiberhome_hg5580a-ubi-squashfs-sysupgrade.itb</code> and click <strong>Boot system</strong>."}</li>
+              </ol>
+            `)}
+            ${stepCard(3, zh ? "最后一步刷写 BL2 & XMODEM 保命救援" : "Flash BL2 Last & XMODEM Rescue", `
+              <p>${zh ? "确认前面 <code>factory</code>/<code>bootloader</code> 已备份且系统启动无误后，在 <strong>Web → Flash → Flash BL2</strong> 上传 <code>an7583-fiberhome-hg5580a-preloader.bin</code> 替换 <code>bootloader</code> (2.5 MiB)。" : "Once backups and system boot are confirmed, upload <code>an7583-fiberhome-hg5580a-preloader.bin</code> via <strong>Web → Flash → Flash BL2</strong>."}</p>
+              ${codeBlock("# XMODEM 救援（BL2 请求 FIP 出现 Press 'x' for XMODEM download... 时仅加载进 RAM，可无限重试）：\n.\\tools\\xmodem-send.ps1 -Port COM4 -File an7583-fiberhome-hg5580a-bl31-u-boot.fip -WaitForPrompt\n# 完整回退原厂 bootloader：\ntftpboot 0x90000000 bootloader.bin\nmtd erase bootloader && mtd write bootloader 0x90000000 0x0 0x280000")}
+            `)}
+          </div>`;
+      }
+
+      if (g.tr === "airoha-vsol") {
+        return `
+          ${kv([
+            [zh ? "编译 Profile" : "Build Profile", "<code>vsol_v2902a-s</code> (128 MiB SPI-NAND)"],
+            [zh ? "产出文件" : "Release Assets", "<code>tcboot.bin</code>, <code>tclinux.bin</code>, <code>squashfs-sysupgrade.bin</code>, <code>initramfs-uImage.itb</code>"],
+            [zh ? "严禁擦除分区" : "NEVER Erase", "<code>factory</code> (1 MiB @ 0x6880000), <code>art</code> (3.5 MiB @ 0x6c80000)"],
+            [zh ? "上游参考" : "Upstream", `<a href="https://github.com/openwrt/openwrt/pull/24465" target="_blank" rel="noopener">OpenWrt PR #24465 / #27866 ↗</a>`]
+          ])}
+          <div class="alert-danger">${zh ? "<strong>⚠️ 严禁擦除 <code>factory</code> 与 <code>art</code> 分区！</strong>两分区存放整机 MAC、SN 与校准数据，丢失后无法直接恢复。当前仅支持 128 MiB SPI-NAND 量产版布局。由于 VSOL 焊盘多有覆锡，推荐优先使用<strong>方式 1（免拆机原厂 Linux Shell）</strong>！" : "<strong>⚠️ NEVER erase <code>factory</code> or <code>art</code>!</strong> Supports the mass-production 128 MiB SPI-NAND layout. Because TTL pads are often solder-filled, <strong>Method 1 (solderless stock Linux shell)</strong> is recommended!"}</div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "原厂 Web 开启 Telnet/SSH 并备份全部 MTD 分区" : "Enable Telnet/SSH in Stock Web UI & Back Up All MTD Partitions", `
+              <p>${zh ? "管理员登录原厂 Web → <strong>Security → Firewall</strong> 将等级设为 <code>Low</code> → <strong>Security → ACL</strong> 勾选 LAN 侧 <code>TELNET</code> 或 <code>SSH</code>，使用同账号密码登录 Shell 后，在 PC 启动 TFTP（示例 IP <code>192.168.1.10</code>）备份全部 <code>/proc/mtd</code> 分区：" : "Log in as admin → <strong>Security → Firewall</strong> = <code>Low</code> → <strong>Security → ACL</strong> enable LAN TELNET/SSH, then back up every MTD partition via TFTP:"}</p>
+              ${codeBlock("cat /proc/mtd\ncd /tmp/\n# 逐个备份并立即删除 /tmp 缓存避免占满内存：\ndd if=/dev/mtdN of=PARTITION.bin\ntftp -pl PARTITION.bin 192.168.1.10\nrm -f PARTITION.bin")}
+            `)}
+            ${stepCard(2, zh ? "方式 1（推荐免拆）：原厂 Linux Shell 直接刷入 tcboot.bin 与 tclinux.bin" : "Method 1 (Recommended Solderless): Flash via Stock Linux Shell", `
+              <p>${zh ? "先重命名 OpenONU 产物为 <code>tcboot.bin</code> 与 <code>tclinux.bin</code> 放入 TFTP 根目录，然后按原厂固件版本执行（<strong>≥ V1.3.X / SDK 24Q4</strong> 为分拆 <code>kernel:filesystem</code>；<strong>≤ V1.2.X / SDK 24Q3</strong> 直接写 <code>tclinux</code> 与 <code>tclinux_slave</code>）：" : "Place OpenONU <code>tcboot.bin</code> and <code>tclinux.bin</code> on your TFTP server and flash (for stock ≥ V1.3.X / SDK 24Q4 use <code>kernel:filesystem</code>; for ≤ V1.2.X write <code>tclinux</code> / <code>tclinux_slave</code> directly):"}</p>
+              ${codeBlock("cd /tmp/\ntftp -gr tcboot.bin 192.168.1.10\ntftp -gr tclinux.bin 192.168.1.10\nmtd erase bootloader && mtd write tcboot.bin bootloader\n# 原厂版本 >= V1.3.X (SDK 24Q4)：\nmtd erase kernel && mtd erase filesystem && mtd write tclinux.bin kernel:filesystem\nmtd erase kernel_slave && mtd erase filesystem_slave && mtd write tclinux.bin kernel_slave:filesystem_slave\n# （若原厂 <= V1.2.X 改为：mtd erase tclinux && mtd write tclinux.bin tclinux 及 tclinux_slave）\nmtd erase rootfs_data && mtd erase framework && mtd erase framework_slave\nreboot -f")}
+            `)}
+            ${stepCard(3, zh ? "方式 2（TTL 串口）：原厂 U-Boot 2023 刷写（admin / stdONU101）" : "Method 2 (TTL): Stock U-Boot 2023 (admin / stdONU101)", `
+              ${codeBlock("# 串口 115200 8N1 登录 U-Boot：admin / stdONU101\nsetenv serverip 192.168.1.10\nsetenv loadaddr 0x81800000\ntftpboot ${loadaddr} tcboot.bin && mtd erase bootloader && mtd write bootloader ${loadaddr} 0 ${filesize}\ntftpboot ${loadaddr} tclinux.bin\nmtd erase tclinux && mtd write tclinux ${loadaddr} 0 ${filesize}\nmtd erase tclinux_slave && mtd write tclinux_slave ${loadaddr} 0 ${filesize}\nmtd erase rootfs_data && mtd erase framework && mtd erase framework_slave\nreset")}
+            `)}
+            ${stepCard(4, zh ? "后续升级与无损退回原厂" : "Sysupgrade & Return to Stock", `
+              <p>${zh ? "日常升级直接使用 <code>openonu-*-vsol_v2902a-s-squashfs-sysupgrade.bin</code>（自动先写 <code>tclinux_slave</code> 再写 <code>tclinux</code>，完整保留 40 MiB <code>rootfs_data</code>）。退回原厂（在 OpenONU Shell 解压原厂 tar 中的 <code>tcboot.bin / tclinux.bin / framework.bin</code>）：" : "Normal upgrades use <code>*-squashfs-sysupgrade.bin</code> (writes <code>tclinux_slave</code> then <code>tclinux</code>, preserving <code>rootfs_data</code>). Return to stock from OpenONU shell:"}</p>
+              ${codeBlock("cd /tmp/\ntftp -gr tcboot.bin 192.168.1.10 && tftp -gr tclinux.bin 192.168.1.10 && tftp -gr framework.bin 192.168.1.10\ndd if=framework.bin of=framework_real.bin bs=256 skip=1\nmtd erase bootloader && mtd write tcboot.bin bootloader\nmtd erase tclinux && mtd write tclinux.bin tclinux\nmtd erase tclinux_slave && mtd write tclinux.bin tclinux_slave\nmtd erase rootfs_data\nmtd -p 0x00800000 write framework_real.bin rootfs_data\nmtd -p 0x01800000 write framework_real.bin rootfs_data\nreboot -f")}
+            `)}
+          </div>`;
+      }
+
+      if (g.tr === "rtl9617c") {
+        return `
+          ${kv([
+            [zh ? "编译 Profile" : "Build Profile", `<code>${esc(d.prof)}</code>`],
+            [zh ? "对应 U-Boot" : "U-Boot Target", `<code>${esc(g.ub)}</code>`],
+            [zh ? "Factory 源与大小" : "Factory Source & Size", `<code>${esc(g.fsrc)}</code> → <strong>${esc(g.fsz)}</strong>`],
+            [zh ? "OpenONU 固件名" : "OpenONU Firmware", `<code>openonu-*-rtl9617c-generic-${esc(d.prof)}-squashfs-sysupgrade.itb</code>`]
+          ])}
+          <div class="alert-warn"><strong>${zh ? "本机要点：" : "Device Notes:"}</strong> ${esc(zh ? g.nz : g.ne)}</div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "原厂系统免拆备份 & 刷入 U-Boot" : "Back Up Partitions & Flash U-Boot Solderlessly", `
+              ${codeBlock("chmod +x /tmp/rtl9617c-migration-tools\n/tmp/rtl9617c-migration-tools")}
+              <p>${zh ? `访问 <code>http://&lt;设备IP&gt;:3333/</code>，完整下载备份 <code>mtd0 boot</code>、<code>${esc(g.fsrc)}</code> 等所有物理分区，再上传 <code>${esc(g.ub)}</code> 对应的 <code>u-boot.bin</code>，等待提示 <code>Both FIP slots rewritten in /dev/mtd0 ... readback verified</code>。` : `Open <code>http://&lt;device-ip&gt;:3333/</code>, download backups of <code>mtd0 boot</code> and <code>${esc(g.fsrc)}</code>, then upload the matching <code>${esc(g.ub)}</code> <code>u-boot.bin</code> until readback verification completes.`}</p>
+            `)}
+            ${stepCard(2, zh ? `生成本机专属 Factory 镜像（${esc(g.fsz)}）` : `Generate Device Factory Image (${esc(g.fsz)})`, `
+              ${codeBlock(g.fcmd)}
+            `)}
+            ${stepCard(3, zh ? "进 U-Boot Web 恢复（必须插 1G 千兆 LAN 口 · http://192.168.0.1/）" : "U-Boot Web Recovery (1G LAN Port ONLY · http://192.168.0.1/)", `
+              <p>${zh ? `重启按住 Reset 等 LED 流水灯，插 <strong>1G 千兆网口</strong>访问 <code>http://192.168.0.1/</code>：① 在 <strong>Factory</strong> 页上传第 2 步生成的 <code>*-factory.bin</code>；② 上传 <code>openonu-*-rtl9617c-generic-${esc(d.prof)}-squashfs-sysupgrade.itb</code> 并重启。` : `Reboot holding Reset until LED marquee, connect a <strong>1G LAN port</strong> and open <code>http://192.168.0.1/</code>: (1) upload your <code>*-factory.bin</code> on the <strong>Factory</strong> page; (2) upload <code>openonu-*-rtl9617c-generic-${esc(d.prof)}-squashfs-sysupgrade.itb</code> and reboot.`}</p>
+            `)}
+            ${stepCard(4, zh ? "可选安装 Honk (.apk) 与跨系统升级须知" : "Optional Honk (.apk) & Cross-Flash Notice", `
+              ${codeBlock("# 固件已内置 DAE v2.1.3 + vmlinux-btf；如需安装同 Release 的 honk：\napk add --allow-untrusted /tmp/honk-*.apk /tmp/luci-app-honk-*.apk\n# 从 ImmortalWrt (opkg) 升级 OpenONU (apk) 务必不保留配置：\nsysupgrade -n /tmp/openonu-*-" + d.prof + "-squashfs-sysupgrade.itb")}
+            `)}
+          </div>`;
+      }
+
+      if (g.tr === "zte-zxboot") {
+        return `
+          ${kv([
+            [zh ? "编译 Profile" : "Build Profile", `<code>${esc(d.prof)}</code>`],
+            [zh ? "闪存方案" : "Partition Layout", `<code>${esc(g.layout)}</code>`],
+            [zh ? "U-Boot 环境变量" : "U-Boot Env", zh ? "✅ 全程免修改！" : "✅ Zero env modifications!"],
+            [zh ? "必备份只读分区" : "RO Backup", `<code>${esc(g.bak)}</code>`]
+          ])}
+          <div class="alert-info"><strong>${zh ? "本机要点：" : "Device Notes:"}</strong> ${esc(zh ? g.nz : g.ne)}</div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "TTL (3.3V, 115200 8N1) + TFTP 启动内存版（切勿 saveenv）" : "TTL (3.3V, 115200 8N1) + TFTP RAM Boot (No saveenv)", `
+              ${codeBlock(`setenv ipaddr 192.168.1.1\nsetenv serverip 192.168.1.100\ntftpboot 0x88000000 openonu-*-zte-zx279133-${d.prof}-initramfs.itb\n${g.bm}`)}
+            `)}
+            ${stepCard(2, zh ? "备份原厂只读校准分区并一键 sysupgrade -n 固化" : "Back Up RO Calibration Partitions & Run sysupgrade -n", `
+              ${codeBlock(`cat /proc/mtd\n# 先将 ${g.bak} 拉回电脑留底，然后上传 sysupgrade.bin 到 /tmp 并刷入：\nsysupgrade -n /tmp/openonu-*-zte-zx279133-${d.prof}-squashfs-sysupgrade.bin`)}
+              <p>${zh ? "刷完自动重启即冷启进入持久化 OpenONU（无需改动任何 U-Boot 环境变量）。日常升级在 LuCI 直接上传即可。" : "Device reboots directly into persistent OpenONU with zero U-Boot env edits. Future updates work directly via LuCI."}</p>
+            `)}
+          </div>`;
+      }
+
+      if (g.tr === "zte-nand") {
+        const ihLine = g.ih ? "setenv initrd_high 0x8f800000\n" : "";
+        return `
+          ${kv([
+            [zh ? "编译 Profile" : "Build Profile", `<code>${esc(d.prof)}</code>`],
+            [zh ? "闪存方案" : "Partition Layout", `<code>${esc(g.layout)}</code>`],
+            [zh ? "UBI 格式化分区" : "UBI Format Target", `<code>/dev/${esc(g.ubi)}</code>`],
+            [zh ? "必备份只读分区" : "RO Backup", `<code>${esc(g.bak)}</code>`]
+          ])}
+          <div class="alert-warn"><strong>${zh ? "本机要点：" : "Device Notes:"}</strong> ${esc(zh ? g.nz : g.ne)}</div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "TTL (3.3V, 115200 8N1) 留档 printenv/mtd list 并 TFTP 引导内存版（切勿 saveenv）" : "Archive printenv/mtd list & TFTP RAM Boot (No saveenv)", `
+              ${codeBlock(`printenv\nmtd list\nsetenv ipaddr 192.168.1.1\nsetenv serverip 192.168.1.100\n${ihLine}tftpboot 0x88000000 openonu-*-zte-zx279133-${d.prof}-initramfs.itb\nbootm 0x88000000#config-1`)}
+            `)}
+            ${stepCard(2, zh ? "在内存版中核对 /proc/mtd、备份只读分区、格式化 UBI 并刷入正式包" : "Verify /proc/mtd, Back Up RO Partitions, Format UBI & Flash", `
+              ${codeBlock(`cat /proc/mtd\n# 务必先将 ${g.bak} 全部备份到电脑！\nubidetach -p /dev/${g.ubi} 2>/dev/null || true\nubiformat /dev/${g.ubi} -y\nsysupgrade -n /tmp/openonu-*-zte-zx279133-${d.prof}-squashfs-sysupgrade.bin`)}
+            `)}
+            ${stepCard(3, zh ? "重启瞬间打断进 U-Boot，写入本机专属 mtdparts 与 bootcmd 并保存" : "Interrupt U-Boot on Reboot & Save Exact mtdparts + bootcmd", `
+              <p>${zh ? "以第 1 步 <code>mtd list</code> 显示的闪存设备名（通常为 <code>spi-nand0</code>）为准：" : "Verify your MTD device name from Step 1 (usually <code>spi-nand0</code>):"}</p>
+              ${codeBlock(`setenv mtdparts '${g.mp}'\n${ihLine}setenv bootcmd 'mtd read kernel 0x88000000; bootm 0x88000000#config-1'\n# 等价裸片偏移写法：setenv bootcmd '${g.rb}'\nsaveenv\nreset`)}
+            `)}
+          </div>`;
+      }
+
+      if (g.tr === "zte-syzygy") {
+        return `
+          ${kv([
+            [zh ? "编译 Profile" : "Build Profile", "<code>zte_g7615</code> (ZX279132 四核)"],
+            [zh ? "分区方案" : "Partition Layout", "Syzygy <code>prod-single-104</code> (12M + 104M + 125M)"],
+            [zh ? "FIT 配置节点" : "FIT Config Node", "<code>#conf@132SG</code> (64-bit FIT 强制)"],
+            [zh ? "严禁擦除" : "NEVER Erase", "<code>u-boot</code>, <code>others</code>, <code>parameter tags</code>, <code>wlan</code>, <code>usercfg</code>, <code>bbt_reserved</code>"]
+          ])}
+          <div class="alert-danger">${zh ? "<strong>⚠️ G7615 两大硬约束 + CT 光校准红线：</strong>① 必须使用 64-bit FIT 且 <code>bootm</code> 后缀 <code>#conf@132SG</code>，混刷其他 ZX279133 镜像会触发 <code>do_sync exception</code>；② <strong>电信版 CT (vid=141) 的 <code>bob_GN28L95_gpon.bin</code> 与 <code>paramtag</code> 位于 <code>wlan</code> 分区尾部 <code>0x008c0208</code></strong>，绝不可擦除 <code>wlan</code>！③ 原厂 2016.01 U-Boot 下 <code>platform.sh</code> 会自动拒绝直刷 <code>sysupgrade.bin</code> 防变砖，持久化前须先刷入现代 Syzygy U-Boot。" : "<strong>⚠️ G7615 Hard Constraints + CT Optical Cal Red Line:</strong> (1) MUST use 64-bit FIT with <code>#conf@132SG</code>; (2) <strong>Telecom CT (vid=141) stores <code>bob_GN28L95_gpon.bin</code> at <code>wlan</code> tail <code>0x008c0208</code></strong> — NEVER erase <code>wlan</code>! (3) Persistent <code>sysupgrade.bin</code> requires modern Syzygy U-Boot (blocked automatically on stock 2016.01 U-Boot to prevent bricking)."}</div>
+          <div class="guide-steps">
+            ${stepCard(1, zh ? "原厂 U-Boot 单次 TFTP 内存引导（不改 bootcmd）" : "One-Shot TFTP RAM Boot on Stock U-Boot", `
+              ${codeBlock("setenv ipaddr 192.168.1.1\nsetenv serverip 192.168.1.100\nsetenv initrd_high 0x8f800000\ntftpboot 0x88000000 openonu-*-zte-zx279133-zte_g7615-initramfs.itb\nbootm 0x88000000#conf@132SG")}
+            `)}
+            ${stepCard(2, zh ? "可选：保存自定义宏变量 owrt（绕过原厂 bootzpon 重置）" : "Optional: Save Custom Macro owrt (Survives Stock bootzpon)", `
+              <p>${zh ? "原厂 <code>bootzpon</code> 会自动覆回被改动的 <code>bootcmd</code>，但不会清除用户自定义宏 <code>owrt</code>：" : "Stock <code>bootzpon</code> resets modified <code>bootcmd</code>, but preserves custom macros like <code>owrt</code>:"}</p>
+              ${codeBlock("setenv owrt 'setenv ipaddr 192.168.1.1; setenv serverip 192.168.1.100; setenv initrd_high 0x8f800000; tftpboot 0x88000000 openonu-*-zte-zx279133-zte_g7615-initramfs.itb; bootm 0x88000000#conf@132SG'\nsaveenv\n# 后续进入 U-Boot 一键启动：run owrt")}
+            `)}
+            ${stepCard(3, zh ? "持久化：刷入 Syzygy U-Boot 后执行 sysupgrade -n" : "Persistence: Flash Syzygy U-Boot Then Run sysupgrade -n", `
+              <p>${zh ? "完整备份 <code>u-boot/others/parameter tags/wlan/usercfg</code> 并刷入现代 Syzygy U-Boot（或 <code>fxfall/zwrt-uboot</code>）后，在内存版执行 <code>sysupgrade -n /tmp/openonu-*-zte_g7615-squashfs-sysupgrade.bin</code> 即可进入双 UBI 持久化系统。" : "After backing up <code>u-boot/others/parameter tags/wlan/usercfg</code> and installing Syzygy U-Boot, run <code>sysupgrade -n /tmp/openonu-*-zte_g7615-squashfs-sysupgrade.bin</code>."}</p>
+            `)}
+          </div>`;
+      }
+
+      if (g.tr === "zte-z500") {
+        return buildPlatformGuide("zx279128").replace(/<div class="model-chip-box">[\s\S]*<\/div>$/, "");
+      }
+
+      return buildPlatformGuide("bcmbca").replace(/<div class="model-chip-box">[\s\S]*<\/div>$/, "");
+    }
+
+    function openDeviceModal(prof) {
+      const d = DEVICES.find((x) => x.prof === prof);
+      if (!d) return;
+      openModalProf = prof;
+      const badge = document.getElementById("modalBadge");
+      badge.className = "tag " + platBadgeClass[d.p];
+      badge.textContent = d.tag + " · " + d.prof;
+      document.getElementById("modalTitle").textContent = (lang === "zh" ? "刷机指南 · " : "Flashing Guide · ") + d.model;
+      document.getElementById("modalSub").textContent = lang === "zh" ? d.zh : d.en;
+      document.getElementById("modalBody").innerHTML = buildDeviceModalHtml(d);
+      document.getElementById("guideModal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeDeviceModal() {
+      openModalProf = null;
+      document.getElementById("guideModal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function renderGuidePanel() {
+      document.getElementById("guidePanel").innerHTML = buildPlatformGuide(activeGuidePlat);
+    }
 
     function applyTheme() {
       document.documentElement.setAttribute("data-theme", theme);
@@ -1010,6 +1969,8 @@
         : "https://github.com/user-attachments/assets/a376aa11-6528-40ce-85b2-7e412ea6fee1";
       renderDevices();
       renderReleases();
+      renderGuidePanel();
+      if (openModalProf) openDeviceModal(openModalProf);
     }
 
     function renderDevices() {
@@ -1021,15 +1982,16 @@
       });
       const tbody = document.getElementById("deviceTbody");
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:26px;">${lang === "zh" ? "未找到匹配的机型配置" : "No matching device profiles found"}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:26px;">${lang === "zh" ? "未找到匹配的机型配置" : "No matching device profiles found"}</td></tr>`;
         return;
       }
       tbody.innerHTML = rows.map((d) => `
         <tr>
-          <td><span class="tag ${platBadgeClass[d.p]}" style="margin:0;">${d.tag}</span></td>
-          <td><strong>${d.model}</strong></td>
-          <td><code>${d.prof}</code></td>
-          <td style="color:var(--text-2);">${lang === "zh" ? d.zh : d.en}</td>
+          <td><span class="tag ${platBadgeClass[d.p]}" style="margin:0;">${esc(d.tag)}</span></td>
+          <td><strong>${esc(d.model)}</strong></td>
+          <td><code>${esc(d.prof)}</code></td>
+          <td style="color:var(--text-2);">${esc(lang === "zh" ? d.zh : d.en)}</td>
+          <td><button class="guide-btn" type="button" data-open-prof="${d.prof}">${I18N[lang].guide_btn}</button></td>
         </tr>
       `).join("");
     }
@@ -1042,14 +2004,14 @@
         <article class="rel-card">
           <div>
             <div class="rel-meta">
-              <span class="rel-tag">${r.tag}</span>
-              <span>${r.date || r.assets}</span>
+              <span class="rel-tag">${esc(r.tag)}</span>
+              <span>${esc(r.date || r.assets)}</span>
             </div>
-            <h3 style="margin:10px 0 6px;font-size:1.02rem;">${r.name}</h3>
+            <h3 style="margin:10px 0 6px;font-size:1.02rem;">${esc(r.name)}</h3>
             ${r.count ? `<div style="font-size:0.83rem;color:var(--text-muted);">${r.count} ${dict.assets_cnt}</div>` : ""}
           </div>
           <div>
-            <a class="btn btn-secondary" style="padding:8px 14px;font-size:0.86rem;" href="${r.url}" target="_blank" rel="noopener">${dict.dl_btn}</a>
+            <a class="btn btn-secondary" style="padding:8px 14px;font-size:0.86rem;" href="${esc(r.url)}" target="_blank" rel="noopener">${dict.dl_btn}</a>
           </div>
         </article>
       `).join("");
@@ -1091,7 +2053,50 @@
       document.querySelectorAll("#platTabs .tab").forEach((t) => t.classList.toggle("active", t === btn));
       renderDevices();
     });
+    document.getElementById("guideTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      activeGuidePlat = btn.dataset.gplat;
+      document.querySelectorAll("#guideTabs .tab").forEach((t) => t.classList.toggle("active", t === btn));
+      renderGuidePanel();
+    });
     document.getElementById("deviceSearch").addEventListener("input", renderDevices);
+
+    document.addEventListener("click", (e) => {
+      const openBtn = e.target.closest("[data-open-prof]");
+      if (openBtn) {
+        openDeviceModal(openBtn.getAttribute("data-open-prof"));
+        return;
+      }
+      const copyBtn = e.target.closest(".copy-btn");
+      if (copyBtn) {
+        const pre = copyBtn.parentElement && copyBtn.parentElement.querySelector("pre");
+        if (!pre) return;
+        const text = pre.textContent;
+        const mark = () => {
+          copyBtn.textContent = I18N[lang].copied_btn;
+          setTimeout(() => { copyBtn.textContent = I18N[lang].copy_btn; }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(mark).catch(() => {});
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); mark(); } catch (_) {}
+          document.body.removeChild(ta);
+        }
+      }
+    });
+
+    document.getElementById("modalClose").addEventListener("click", closeDeviceModal);
+    document.getElementById("guideModal").addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) closeDeviceModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && openModalProf) closeDeviceModal();
+    });
 
     applyTheme();
     applyLang();
