@@ -25,7 +25,7 @@ while keeping bridge FDB GC intact.
  #include <net/route.h>
  #include <net/ip6_route.h>
  #include <linux/if_vlan.h>
-@@ -295,6 +296,21 @@ static int nft_dev_forward_path(const st
+@@ -332,6 +333,21 @@
  	if (!info.dev)
  		return -ENOENT;
  

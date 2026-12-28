@@ -28,8 +28,6 @@ Fix both halves cleanly with zero impact on direct multi_port boards:
 
 Fixes: https://github.com/fxfall/ZWRT/issues/113
 ---
-diff --git a/net/netfilter/nf_flow_table_offload.c b/net/netfilter/nf_flow_table_offload.c
-index f6d4104..a9a02ed 100644
 --- a/net/netfilter/nf_flow_table_offload.c
 +++ b/net/netfilter/nf_flow_table_offload.c
 @@ -19,6 +19,7 @@
@@ -113,8 +111,8 @@ index f6d4104..a9a02ed 100644
 +	    (keep_in_vlan || !(tuple->in_vlan_ingress & BIT(0))) &&
 +	    eth_type_vlan(tuple->encap[0].proto)) {
  		NF_FLOW_DISSECTOR(match, FLOW_DISSECTOR_KEY_VLAN, vlan);
+ 		match->dissector.used_keys |= BIT_ULL(FLOW_DISSECTOR_KEY_VLAN);
  		nf_flow_rule_vlan_match(&key->vlan, &mask->vlan,
- 					tuple->encap[0].id,
 @@ -142,8 +180,9 @@ static int nf_flow_rule_match(struct nf_flow_match *match,
  		vlan_encap = true;
  	}

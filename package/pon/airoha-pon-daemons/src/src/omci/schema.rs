@@ -744,24 +744,27 @@ const VENDOR_247_ATTRIBUTES: &[AttributeDefinition] = &[
     AttributeDefinition::read_only(4, 2).runtime_only(),
 ];
 
-/* Huawei OLTs query and configure vendor class 350 (ONT Image Mode) singleton 0 via GET/SET. */
+/* Huawei OLTs query and configure vendor class 350 (ONT Image Mode) singleton 0 via GET/SET.
+ * Defaults match stock Huawei HG8010H / HG8321R MIB dumps (notably Attr 7 = 0x01). */
 const VENDOR_350_ATTRIBUTES: &[AttributeDefinition] = &[
-    AttributeDefinition::read_write(1, 1).runtime_only(),
-    AttributeDefinition::read_only(2, 1).runtime_only(),
-    AttributeDefinition::read_write(3, 1).runtime_only(),
-    AttributeDefinition::read_write(4, 1).runtime_only(),
-    AttributeDefinition::read_only(5, 2).runtime_only(),
-    AttributeDefinition::read_write(6, 4).runtime_only(),
-    AttributeDefinition::read_only(7, 1).runtime_only(),
+    AttributeDefinition::read_write(1, 1).with_default(&[0x00]).runtime_only(),
+    AttributeDefinition::read_only(2, 1).with_default(&[0x02]).runtime_only(),
+    AttributeDefinition::read_write(3, 1).with_default(&[0x01]).runtime_only(),
+    AttributeDefinition::read_write(4, 1).with_default(&[0x02]).runtime_only(),
+    AttributeDefinition::read_only(5, 2).with_default(&[0x00, 0x00]).runtime_only(),
+    AttributeDefinition::read_write(6, 4).with_default(&[0x00, 0x00, 0x01, 0x2c]).runtime_only(),
+    AttributeDefinition::read_only(7, 1).with_default(&[0x01]).runtime_only(),
     AttributeDefinition::read_write(8, 4).runtime_only(),
     AttributeDefinition::read_write(9, 4).runtime_only(),
     AttributeDefinition::read_only(10, 2).runtime_only(),
     AttributeDefinition::read_only(11, 2).runtime_only(),
     AttributeDefinition::read_only(12, 1).runtime_only(),
     AttributeDefinition::read_only(13, 2).runtime_only(),
-    AttributeDefinition::read_only(14, 4).runtime_only(),
-    AttributeDefinition::read_write(15, 6).runtime_only(),
-    AttributeDefinition::read_only(16, 1).runtime_only(),
+    AttributeDefinition::read_only(14, 4).with_default(&[0x01, 0x04, 0x01, 0x04]).runtime_only(),
+    AttributeDefinition::read_write(15, 6)
+        .with_default(&[0x9b, 0x94, 0x00, 0x9b, 0x94, 0x00])
+        .runtime_only(),
+    AttributeDefinition::read_only(16, 1).with_default(&[0x00]).runtime_only(),
 ];
 
 /* Huawei OLTs create vendor class 351 like a PM ME whose only create field is the threshold data pointer; its counters are not public. */

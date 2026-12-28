@@ -1432,6 +1432,20 @@ static void apply_huawei_vendor_attrs(struct zte_pond_ctx *ctx)
 	 */
 	e = mib_find(ctx, 350, 0U);
 	if (e) {
+		static const uint8_t att14_def[4] = { 0x01, 0x04, 0x01, 0x04 };
+		static const uint8_t att15_def[6] = { 0x9b, 0x94, 0x00, 0x9b, 0x94, 0x00 };
+
+		/* Stock Huawei ONT (HG8010H / HG8321R) ME 350 layout defaults */
+		set_u8(e, 1, 0x00U);
+		set_u8(e, 2, 0x02U);
+		set_u8(e, 3, 0x01U);
+		set_u8(e, 4, 0x02U);
+		set_u16(e, 5, 0x0000U);
+		set_u32(e, 6, 0x0000012cUL);
+		memcpy(e->attrs[14].val, att14_def, sizeof(att14_def));
+		memcpy(e->attrs[15].val, att15_def, sizeof(att15_def));
+		set_u8(e, 16, 0x00U);
+
 		if (ctx->cfg.huawei_me350_attr7_raw_len > 0U &&
 		    ctx->cfg.huawei_me350_attr7_raw_len <= sizeof(e->attrs[7].val)) {
 			e->attrs[7].len = ctx->cfg.huawei_me350_attr7_raw_len;

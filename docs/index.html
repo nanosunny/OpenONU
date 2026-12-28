@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenONU — Linux 7.4 新一代开源光猫与网关固件</title>
+  <meta name="description" content="OpenONU: Linux 7.4 Final OpenWrt firmware supporting Airoha AN7581/AN7583, Realtek RTL9617C, ZTE ZX279133/ZX279128, and Broadcom BCM685xx (46 profiles). Sister project: OpenFIR." />
+  <meta property="og:title" content="OpenONU — Linux 7.4 OpenWrt PON Optical Gateway Firmware" />
+  <meta property="og:description" content="5 Major PON SoCs · 46 Profiles · Linux 7.4 Final · Native Hardware Offload · Frosted-Glass LuCI. Official Sister Project: OpenFIR." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://openonu.github.io/OpenONU/" />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --brand: #394eff;
+      --brand-hover: #5368ff;
+      --brand-text: #7496ff;
+      --brand-soft: rgba(57, 78, 255, 0.16);
+      --brand-border: rgba(100, 138, 255, 0.42);
+      --bg: #090b10;
+      --bg-elev: rgba(17, 20, 30, 0.78);
+      --bg-card: rgba(255, 255, 255, 0.04);
+      --bg-card-hover: rgba(255, 255, 255, 0.075);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f4f7ff;
+      --text-2: rgba(235, 240, 255, 0.72);
+      --text-muted: rgba(200, 210, 235, 0.52);
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+      --cyan: #00f0ff;
+      --violet: #8b5cf6;
+      --emerald: #10f9a0;
+      --warn-bg: rgba(249, 154, 0, 0.14);
+      --warn-border: rgba(249, 154, 0, 0.42);
+      --warn-text: #ffd67a;
+      --danger-bg: rgba(217, 19, 0, 0.16);
+      --danger-border: rgba(255, 92, 71, 0.42);
+      --danger-text: #ff9c8e;
+      --fir-bg: linear-gradient(135deg, rgba(0, 240, 255, 0.10) 0%, rgba(139, 92, 246, 0.14) 52%, rgba(16, 249, 160, 0.09) 100%);
+      --fir-border: rgba(0, 240, 255, 0.36);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --brand: #394eff;
+      --brand-hover: #2639de;
+      --brand-text: #2739d9;
+      --brand-soft: rgba(57, 78, 255, 0.10);
+      --brand-border: rgba(57, 78, 255, 0.32);
+      --bg: #f3f6fc;
+      --bg-elev: rgba(255, 255, 255, 0.84);
+      --bg-card: rgba(255, 255, 255, 0.78);
+      --bg-card-hover: rgba(255, 255, 255, 0.96);
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #141824;
+      --text-2: #3b4254;
+      --text-muted: #667085;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+      --cyan: #0095b3;
+      --violet: #6d28d9;
+      --emerald: #059669;
+      --warn-bg: #fff7e0;
+      --warn-border: rgba(217, 119, 6, 0.35);
+      --warn-text: #92400e;
+      --danger-bg: #fff0ee;
+      --danger-border: rgba(220, 38, 38, 0.32);
+      --danger-text: #991b1b;
+      --fir-bg: linear-gradient(135deg, rgba(0, 184, 212, 0.10) 0%, rgba(124, 58, 237, 0.10) 52%, rgba(5, 150, 105, 0.09) 100%);
+      --fir-border: rgba(0, 149, 179, 0.36);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-size: 15px; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(640px circle at 12% 8%, rgba(57, 78, 255, 0.19), transparent 62%),
+        radial-gradient(540px circle at 88% 12%, rgba(0, 240, 255, 0.12), transparent 60%),
+        radial-gradient(600px circle at 52% 88%, rgba(139, 92, 246, 0.11), transparent 65%);
+    }
+    :root[data-theme="light"] .ambient {
+      background:
+        radial-gradient(640px circle at 12% 8%, rgba(57, 78, 255, 0.10), transparent 62%),
+        radial-gradient(540px circle at 88% 12%, rgba(0, 184, 212, 0.08), transparent 60%),
+        radial-gradient(600px circle at 52% 88%, rgba(124, 58, 237, 0.07), transparent 65%);
+    }
+
+    a { color: var(--brand-text); text-decoration: none; transition: all 0.18s ease; }
+    a:hover { opacity: 0.88; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      padding: 0.14em 0.42em;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 22px; }
+
+    /* Navbar */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      box-shadow: 0 4px 14px rgba(57, 78, 255, 0.3);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    .nav-links a { color: var(--text-2); }
+    .nav-links a:hover { color: var(--text); }
+    .nav-fir-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--fir-bg);
+      border: 1px solid var(--fir-border);
+      color: var(--text) !important;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .nav-fir-pill:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0, 240, 255, 0.18); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.16s ease;
+    }
+    .icon-btn:hover { background: var(--bg-card-hover); border-color: var(--border-strong); }
+
+    /* Hero */
+    .hero {
+      padding: 54px 0 28px;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--brand-text);
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+    }
+    .hero-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+    .hero h1 {
+      margin: 0 auto 14px;
+      max-width: 880px;
+      font-size: clamp(2.1rem, 4.4vw, 3.3rem);
+      font-weight: 850;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .gradient-text {
+      background: linear-gradient(120deg, #4b6bff 0%, #00d4ff 52%, #9d7bff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      margin: 0 auto 28px;
+      max-width: 760px;
+      color: var(--text-2);
+      font-size: 1.06rem;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .btn:hover { transform: translateY(-2px); opacity: 1; }
+    .btn-primary {
+      background: linear-gradient(135deg, #394eff 0%, #586cff 100%);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(57, 78, 255, 0.36);
+    }
+    .btn-secondary {
+      background: var(--bg-card);
+      border-color: var(--border-strong);
+      color: var(--text);
+      backdrop-filter: blur(12px);
+    }
+    .btn-secondary:hover { background: var(--bg-card-hover); }
+    .btn-fir {
+      background: linear-gradient(135deg, #00b8d4 0%, #7c3aed 100%);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(0, 184, 212, 0.30);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 30px;
+    }
+    .kpi {
+      padding: 18px 16px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 1.75rem;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .kpi-lbl {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Sister Project OpenFIR Spotlight */
+    .fir-spotlight {
+      position: relative;
+      margin: 14px 0 44px;
+      padding: 28px 30px;
+      border-radius: 22px;
+      background: var(--fir-bg);
+      border: 1px solid var(--fir-border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+      overflow: hidden;
+    }
+    .fir-spotlight::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(480px circle at 92% 18%, rgba(0, 240, 255, 0.16), transparent 60%);
+      pointer-events: none;
+    }
+    .fir-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .fir-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.14);
+      border: 1px solid var(--fir-border);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .fir-title {
+      margin: 8px 0 6px;
+      font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+      font-weight: 850;
+      letter-spacing: -0.02em;
+    }
+    .fir-desc {
+      margin: 0 0 18px;
+      color: var(--text-2);
+      max-width: 920px;
+      font-size: 0.98rem;
+    }
+    .fir-chips {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .fir-chip {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .fir-chip strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 3px;
+      font-size: 0.88rem;
+    }
+    .fir-chip span { color: var(--text-muted); }
+
+    /* Sections */
+    section { padding: 36px 0; }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .sec-head p { margin: 4px 0 0; color: var(--text-2); font-size: 0.95rem; }
+
+    /* Platform Cards */
+    .plat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      padding: 22px;
+      border-radius: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--border-strong); background: var(--bg-card-hover); }
+    .tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .t-airoha { background: rgba(57, 78, 255, 0.18); color: #7fa2ff; border: 1px solid rgba(57, 78, 255, 0.35); }
+    .t-rtk { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .t-zte { background: rgba(14, 165, 233, 0.16); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.35); }
+    .t-zte7 { background: rgba(139, 92, 246, 0.16); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.35); }
+    .t-bcm { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    :root[data-theme="light"] .t-airoha { color: #1f2da0; }
+    :root[data-theme="light"] .t-rtk { color: #047857; }
+    :root[data-theme="light"] .t-zte { color: #0369a1; }
+    :root[data-theme="light"] .t-zte7 { color: #6d28d9; }
+    :root[data-theme="light"] .t-bcm { color: #b91c1c; }
+
+    .card h3 { margin: 0 0 8px; font-size: 1.12rem; font-weight: 750; }
+    .card p { margin: 0; color: var(--text-2); font-size: 0.9rem; }
+
+    /* Interactive Device Explorer */
+    .explorer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tab {
+      cursor: pointer;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-2);
+      font-size: 0.84rem;
+      font-weight: 650;
+      transition: all 0.15s ease;
+    }
+    .tab:hover { color: var(--text); border-color: var(--border-strong); }
+    .tab.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(57, 78, 255, 0.32);
+    }
+    .search-input {
+      min-width: 240px;
+      flex: 0 1 300px;
+      height: 38px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+
+    .table-wrap {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 720px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--bg-elev);
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-card-hover); }
+
+    /* Releases */
+    .rel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .rel-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .rel-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .rel-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: var(--brand-soft);
+      color: var(--brand-text);
+      font-weight: 700;
+    }
+
+    /* UI Showcase */
+    .shots {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .shot {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot figcaption {
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      color: var(--text-2);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Safety Alert */
+    .alert-danger {
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      margin-bottom: 18px;
+    }
+    .alert-danger strong { color: var(--text); }
+
+    /* Footer */
+    footer {
+      margin-top: 40px;
+      padding: 32px 0 46px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .kpi-grid, .fir-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .shots { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 540px) {
+      .kpi-grid, .fir-chips { grid-template-columns: 1fr; }
+      .fir-spotlight { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <img src="logo.png" alt="OpenONU Logo" />
+        <span>OpenONU</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#platforms" data-i18n="nav_platforms">五大平台</a>
+        <a href="#devices" data-i18n="nav_devices">46 款机型</a>
+        <a href="#releases" data-i18n="nav_releases">固件下载</a>
+        <a href="#showcase" data-i18n="nav_ui">主题预览</a>
+        <a href="#guide" data-i18n="nav_guide">刷机指南</a>
+        <a class="nav-fir-pill" href="https://github.com/openfir" target="_blank" rel="noopener">
+          <span>◆</span>
+          <span data-i18n="nav_sister">姊妹项目 OpenFIR</span>
+        </a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="langBtn" type="button" title="Switch Language">EN / 中文</button>
+        <button class="icon-btn" id="themeBtn" type="button" title="Toggle Theme">☀️ / 🌙</button>
+        <a class="icon-btn" href="https://github.com/OpenONU/OpenONU" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-badge">
+        <span class="hero-dot"></span>
+        <span data-i18n="hero_badge">Linux 7.4 正式版 · 五大光猫芯片平台 · 46 款独立机型</span>
+      </div>
+      <h1>
+        <span class="gradient-text">OpenONU</span> —
+        <span data-i18n="hero_title">新一代开源光猫与网关固件</span>
+      </h1>
+      <p class="hero-sub" data-i18n="hero_sub">
+        基于主线 OpenWrt 与 Linux 7.4 正式版内核，深度整合 Airoha AN7581/AN7583、Realtek RTL9617C、ZTE ZX279133/ZX279128 与 Broadcom BCM685xx 五大 PON 硬件平台，全栈硬件卸载、原生光口协议栈与毛玻璃遥测面板开箱即用。
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/OpenONU/OpenONU/releases" target="_blank" rel="noopener" data-i18n="cta_releases">⬇️ 下载最新固件 (Releases)</a>
+        <a class="btn btn-secondary" href="https://github.com/OpenONU/OpenONU" target="_blank" rel="noopener" data-i18n="cta_repo">📦 浏览 GitHub 源码</a>
+        <a class="btn btn-fir" href="https://github.com/openfir" target="_blank" rel="noopener" data-i18n="cta_fir">◆ 访问姊妹项目 OpenFIR</a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-val">5</div>
+          <div class="kpi-lbl" data-i18n="kpi_socs">主流 PON 芯片平台</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">46</div>
+          <div class="kpi-lbl" data-i18n="kpi_devices">独立优化机型配置</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">Linux 7.4</div>
+          <div class="kpi-lbl" data-i18n="kpi_kernel">全平台统一主线正式版内核</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">DAE + Honk</div>
+          <div class="kpi-lbl" data-i18n="kpi_ebpf">eBPF 生态 + 全栈原生 nftables</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sister Project OpenFIR Spotlight -->
+    <section class="fir-spotlight" aria-label="Sister Project OpenFIR">
+      <div class="fir-header">
+        <div>
+          <span class="fir-kicker" data-i18n="fir_kicker">✨ OpenONU 官方姊妹项目 · 同作者力作</span>
+          <h2 class="fir-title">◆ OpenFIR v2.0 — <span data-i18n="fir_title">零依赖全平台高 BDP 混合高速文件/目录传输引擎</span></h2>
+        </div>
+        <a class="btn btn-fir" href="https://github.com/openfir" target="_blank" rel="noopener" data-i18n="fir_btn">前往 github.com/openfir →</a>
+      </div>
+      <p class="fir-desc" data-i18n="fir_desc">
+        专为千兆/万兆宽带、家庭 NAS 同步、跨运营商及高延迟高丢包跨网环境打造的开源高速传输协议与六大平台原生毛玻璃客户端套件。100% Apache-2.0 洁净源码、零第三方 GitHub/UI 框架依赖，与 OpenONU 光猫软路由天生绝配！
+      </p>
+      <div class="fir-chips">
+        <div class="fir-chip">
+          <strong data-i18n="fir_c1_t">⚡ 抗 QoS 双栈引擎</strong>
+          <span data-i18n="fir_c1_d">单端口融合 TLS 1.3 + UDP GSO/GRO，运营商 UDP 限速自动亚秒级回退</span>
+        </div>
+        <div class="fir-chip">
+          <strong data-i18n="fir_c2_t">🛡️ 0% 开销 Cauchy RS FEC</strong>
+          <span data-i18n="fir_c2_d">无丢包零开销，弱网高丢包环境毫秒级突发包纠错恢复</span>
+        </div>
+        <div class="fir-chip">
+          <strong data-i18n="fir_c3_t">🧬 Rabin CDC 去重 & 续传</strong>
+          <span data-i18n="fir_c3_d">1981 Rabin 增量分块、无打包目录直传、崩溃续传与 BLAKE2b Merkle 校验</span>
+        </div>
+        <div class="fir-chip">
+          <strong data-i18n="fir_c4_t">🎨 6 大平台原生毛玻璃端</strong>
+          <span data-i18n="fir_c4_d">Linux C11 TUI (72 KiB) / X11 GUI (122 KiB) / Win / macOS / iOS / Android</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Five Platforms -->
+    <section id="platforms">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="plat_title">五大硬件平台深度架构</h2>
+          <p data-i18n="plat_sub">每个平台独立启用 per-device rootfs、原生硬件加速与严格 CI 内存/体积门禁</p>
+        </div>
+      </div>
+      <div class="plat-grid">
+        <article class="card">
+          <span class="tag t-airoha">Airoha · 17 Profiles</span>
+          <h3 data-i18n="p1_t">Airoha AN7581 & AN7583</h3>
+          <p data-i18n="p1_d">整合 pbs05/ponwrt 光口栈、原生 L2B 桥接 & 桥接 PPPoE PPE 硬件加速、luci-app-airoha-npu v1.4.0、SkyHigh SPI-NAND 修复、XG-PON 组播 GEM 无感门控、USB 3.0 SerDes 修复与 1.4 GHz 安全超频，涵盖诺基亚 XG-040G-MD/TF/MF、烽火、芯德 V2902A-S 等 17 款机型。</p>
+        </article>
+        <article class="card">
+          <span class="tag t-rtk">Realtek · 10 Profiles</span>
+          <h3 data-i18n="p2_t">Realtek RTL9617C (Taurus)</h3>
+          <p data-i18n="p2_d">四核 Cortex-A53 + 双核 800 MHz Taroko MIPS PE0/PE1 硬件卸载与 Wi-Fi WFO；严格满足 U-Boot 内存窗口（.itb &lt; 48 MiB、内核 &lt; 16 MiB），采用分离式 vmlinux-btf 内置 DAE v2.1.3，同 Release 提供 Honk .apk 一键安装包，支持友华 PT1500/PT1570 与天翼 TYFCA1/TYFZA1 FTTR。</p>
+        </article>
+        <article class="card">
+          <span class="tag t-zte">ZTE ARM64 · 17 Profiles</span>
+          <h3 data-i18n="p3_t">ZTE ZX279133 / ZX279132</h3>
+          <p data-i18n="p3_d">完整移植 ZWRT 至 Linux 7.4，原生 XG/XGS-PON/GPON/10G-EPON 多 BOSA 自动校准、NPPT NPU 全栈硬件卸载、Smart SQM v5 + 32 MiB SE-DDR、BTTL SEC 24 算法硬件加解密、kmod-npu-tun XDP 卸载、MT7916 Wi-Fi 6 WOE 与 QCN9224 Wi-Fi 7（ath12k）。</p>
+        </article>
+        <article class="card">
+          <span class="tag t-zte7">ZTE ARMv7 · 1 Profile</span>
+          <h3 data-i18n="p4_t">ZTE ZX279128 (ZXHN Z500)</h3>
+          <p data-i18n="p4_d">双核 Cortex-A9 完整支持片上 PPE + 3×GE 交换、MT7613BE (5 GHz) + MT7603E (2.4 GHz) 与 L2C-310 IO 读锁、FullCone NAT、原生 nftables TPROXY/Socket/TUN 模块与精简 OpenONU LuCI，完整兼容原厂双槽安全回退分区。</p>
+        </article>
+        <article class="card">
+          <span class="tag t-bcm">Broadcom · Zero-Blob</span>
+          <h3 data-i18n="p5_t">Broadcom BCM685xx (TEWA-1108V)</h3>
+          <p data-i18n="p5_d">100% 纯源码零闭源 Blob！XRDP 4 口网卡（2.5G YT8821C/RTL8221B 自适应）、8 核 Runner GEN4 v41 双栈 NATC + 512×256b TCAM + Fake-IP/QUIC 防护、10G PON + OMCI、500–1650 MHz 超频与 Maestro AVS、零闭源 Si32192 FXS，同 Release 发布源码构建 U-Boot 2026.07 与免拆机迁移工具。</p>
+        </article>
+        <article class="card">
+          <span class="tag t-airoha">All 64-bit Platforms</span>
+          <h3 data-i18n="p6_t">跨平台统一现代体验</h3>
+          <p data-i18n="p6_d">全系 64 位平台标配 DAE v2.1.3 + Honk v0.1.0-beta.8（内置 doona Web UI）、完整保留原生 nftables TPROXY / Socket / NFQUEUE / TUN 内核模块、65536 最大连接数、FullCone NAT、USB 3.0 UASP 自动挂载 + Samba 4、WireGuard &amp; Tailscale 以及 4 曲线实时遥测毛玻璃 LuCI。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 46 Device Explorer -->
+    <section id="devices">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="dev_title">全部 46 款支持机型速查表</h2>
+          <p data-i18n="dev_sub">按平台筛选或输入型号 / Profile 关键词即时搜索</p>
+        </div>
+      </div>
+      <div class="explorer-controls">
+        <div class="tabs" id="platTabs" role="tablist">
+          <button class="tab active" data-plat="all" type="button" data-i18n="tab_all">全部 (46)</button>
+          <button class="tab" data-plat="airoha" type="button">Airoha AN7581/83 (17)</button>
+          <button class="tab" data-plat="rtl9617c" type="button">Realtek RTL9617C (10)</button>
+          <button class="tab" data-plat="zte" type="button">ZTE ZX279133/32 (17)</button>
+          <button class="tab" data-plat="zx279128" type="button">ZTE ZX279128 (1)</button>
+          <button class="tab" data-plat="bcmbca" type="button">Broadcom BCM685xx (1)</button>
+        </div>
+        <input class="search-input" id="deviceSearch" type="search" placeholder="搜索机型或 Profile (如 040G / F7615 / TEWA)..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="th_plat">平台</th>
+              <th data-i18n="th_model">品牌与机型</th>
+              <th data-i18n="th_profile">编译 Profile</th>
+              <th data-i18n="th_spec">硬件规格与特性</th>
+            </tr>
+          </thead>
+          <tbody id="deviceTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Releases -->
+    <section id="releases">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="rel_title">官方最新固件下载 (GitHub Releases)</h2>
+          <p data-i18n="rel_sub">五大平台独立维护最新稳定 Release，附完整 SHA256SUMS 校验清单</p>
+        </div>
+        <a class="btn btn-secondary" href="https://github.com/OpenONU/OpenONU/releases" target="_blank" rel="noopener" data-i18n="rel_all">查看全部 Releases →</a>
+      </div>
+      <div class="rel-grid" id="releasesGrid"></div>
+    </section>
+
+    <!-- UI Showcase -->
+    <section id="showcase">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="ui_title">OpenONU 毛玻璃主题与实时 4 曲线遥测面板</h2>
+          <p data-i18n="ui_sub">首次开机默认启用中文与 HTTPS，首页提供零闪存损耗 4 分钟内存环形缓冲实时网速、温度、主频与内存曲线</p>
+        </div>
+      </div>
+      <div class="shots">
+        <figure class="shot">
+          <img id="shotLight" src="https://github.com/user-attachments/assets/5314faad-570b-4e53-a41e-14320567e501" alt="OpenONU Light Mode Dashboard" loading="lazy" />
+          <figcaption data-i18n="shot_light">OpenONU LuCI 浅色毛玻璃主题与首页实时曲线看板</figcaption>
+        </figure>
+        <figure class="shot">
+          <img id="shotDark" src="https://github.com/user-attachments/assets/8c9434b7-ef4d-4d34-a177-15c3b94b02fb" alt="OpenONU Dark Mode Dashboard" loading="lazy" />
+          <figcaption data-i18n="shot_dark">OpenONU LuCI 深色毛玻璃主题与首页实时曲线看板</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Safety & Quick Guide -->
+    <section id="guide">
+      <div class="sec-head">
+        <div>
+          <h2 data-i18n="guide_title">刷机安全须知与快速上手</h2>
+          <p data-i18n="guide_sub">刷机前请务必阅读以下关键注意事项，保护原厂光模块校准数据</p>
+        </div>
+      </div>
+      <div class="alert-danger" data-i18n="safety_warn">
+        <strong>⚠️ 刷机红线警告：</strong>刷机前务必完整备份原机光模块校准与身份分区（如 <code>bosa</code>、<code>ri</code>、<code>factory</code>、<code>reservearea</code>、<code>parameter tags</code>、<code>wlan</code>、<code>usercfg</code>）。严禁跨芯片/跨机型混刷固件或 U-Boot！从 ImmortalWrt（<code>opkg</code>）迁移至 OpenONU（<code>apk</code>）时请务必执行 <code>sysupgrade -n</code> 不保留旧配置。
+      </div>
+      <div class="plat-grid">
+        <div class="card">
+          <h3 data-i18n="g1_t">1. 核对机型与 SHA256</h3>
+          <p data-i18n="g1_d">在对应平台的 Release 下载页面核对 <code>SHA256SUMS.txt</code>，确保 Profile 与设备完全匹配（注意 AN7581 常规版本与 <code>-usb-sfp</code> 改机版本的区别）。</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="g2_t">2. 首次登录与网络配置</h3>
+          <p data-i18n="g2_d">刷入重启后访问 <code>https://192.168.1.1</code>，按需配置 PON 注册参数（LOID / SN / 密码）、PPPoE 拨号或原生硬件加速桥接模式。</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="g3_t">3. 搭配姊妹项目 OpenFIR</h3>
+          <p data-i18n="g3_d">在家庭 NAS、服务器或个人电脑上搭配 <a href="https://github.com/openfir" target="_blank" rel="noopener"><strong>OpenFIR</strong></a>，享受 TLS 1.3 + UDP GSO/GRO + Cauchy RS FEC 的全平台零依赖高速文件/目录传输体验。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong style="color: var(--text);">OpenONU</strong> ·
+        <span data-i18n="footer_copy">基于 OpenWrt 与 Linux 7.4 正式版构建 · GPL-2.0 / Apache-2.0 开源发布</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/OpenONU/OpenONU" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/OpenONU/OpenONU/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/OpenONU/OpenONU/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="https://github.com/openfir" target="_blank" rel="noopener" style="font-weight:700; color: var(--cyan);">◆ Sister Project: OpenFIR</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const DEVICES = [
+      // Airoha AN7581 (14)
+      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-MD (UBI)", prof: "nokia_xg-040g-md-ubi", zh: "未改机 MD 首选 · 1×2.5G (EN8811H) + 3×GE · 满血 USB 3.0 · EN7572 PON · SkyHigh NAND 修复", en: "Standard MD · 1×2.5G (EN8811H) + 3×GE · Fixed USB 3.0 · EN7572 PON · SkyHigh NAND fix" },
+      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-MD (USB-SFP)", prof: "nokia_xg-040g-md-ubi-usb-sfp", zh: "硬件改机版 · USB 3.0 SerDes 复用为第二路 2.5G lan5（USB 降为 2.0）", en: "Hardware mod · Reallocates USB 3.0 SerDes to 2.5G lan5 (USB 2.0)" },
+      { p: "airoha", tag: "AN7581", model: "Nokia XG-040G-TF (UBI)", prof: "nokia_xg-040g-tf-ubi", zh: "1×2.5G + 3×GE · 满血 USB 3.0 · EN7572 PON · 原生 L2B 桥接加速", en: "1×2.5G + 3×GE · Fixed USB 3.0 · EN7572 PON · Native L2B bridge offload" },
+      { p: "airoha", tag: "AN7581", model: "Gemtek XG2010G", prof: "gemtek_xg2010g", zh: "2×10G (RTL8261N) + 1×2.5G (EN8811H) + 1×GE · EN7572 PON", en: "2×10G (RTL8261N) + 1×2.5G (EN8811H) + 1×GE · EN7572 PON" },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5382A", prof: "fiberhome_hg5382a", zh: "平行 NAND · MaxLinear 2.5G · paged-bosa · 原生 L2B 桥接 PPPoE 加速", en: "Parallel NAND · MaxLinear 2.5G · paged-bosa · Native L2B bridged PPPoE offload" },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CT)", prof: "fiberhome_hg5585f-ct", zh: "电信版 · MT7916 Wi-Fi 6 · 2.5G · 满血 USB 3.0 · 组播 GEM 门控", en: "China Telecom · MT7916 Wi-Fi 6 · 2.5G · Fixed USB 3.0 · Multicast GEM gate" },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CU)", prof: "fiberhome_hg5585f-cu", zh: "联通版 · MT7916 Wi-Fi 6 · 2.5G · 满血 USB 3.0 · 组播 GEM 门控", en: "China Unicom · MT7916 Wi-Fi 6 · 2.5G · Fixed USB 3.0 · Multicast GEM gate" },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CT USB-SFP)", prof: "fiberhome_hg5585f-ct-usb-sfp", zh: "电信改机版 · MT7916 · USB 3.0 SerDes 复用为 2.5G lan5", en: "CT mod · MT7916 · USB 3.0 SerDes routed to 2.5G lan5" },
+      { p: "airoha", tag: "AN7581", model: "FiberHome HG5585F (CU USB-SFP)", prof: "fiberhome_hg5585f-cu-usb-sfp", zh: "联通改机版 · MT7916 · USB 3.0 SerDes 复用为 2.5G lan5", en: "CU mod · MT7916 · USB 3.0 SerDes routed to 2.5G lan5" },
+      { p: "airoha", tag: "AN7581", model: "FiberHome AN4475-G2", prof: "fiberhome_an4475-g2", zh: "2 MiB factory UBI · PCA953x 灯控 · Realtek/Motorcomm PHY · USB 3.0", en: "2 MiB factory UBI · PCA953x LEDs · Realtek/Motorcomm PHY · USB 3.0" },
+      { p: "airoha", tag: "AN7581", model: "ZNXT ZN504XG-D", prof: "znxt_zn504xg-d", zh: "1×2.5G (EN8811H) + 3×GE · EN7572 PON", en: "1×2.5G (EN8811H) + 3×GE · EN7572 PON" },
+      { p: "airoha", tag: "AN7581", model: "ZNXT ZN515XG-D", prof: "znxt_zn515xg-d", zh: "MT7916 Wi-Fi 6 + 内置校准 EEPROM · 1×2.5G · USB 3.0 · EN7572 PON", en: "MT7916 Wi-Fi 6 + cal EEPROM · 1×2.5G · USB 3.0 · EN7572 PON" },
+      { p: "airoha", tag: "AN7581", model: "UnionMan UNG00A", prof: "unionman_ung00a", zh: "1×2.5G (EN8811H) + 3×GE · EN7572 PON", en: "1×2.5G (EN8811H) + 3×GE · EN7572 PON" },
+      { p: "airoha", tag: "AN7581", model: "H3C HM2004-DU", prof: "h3c_hm2004-du", zh: "FTTR 主网关 · MT7916 Wi-Fi 6 · 1×2.5G · USB 3.0 · 1 MiB factory", en: "FTTR gateway · MT7916 Wi-Fi 6 · 1×2.5G · USB 3.0 · 1 MiB factory" },
+      // Airoha AN7583 (3)
+      { p: "airoha", tag: "AN7583", model: "Nokia XG-040G-MF (UBI)", prof: "nokia_xg-040g-mf-ubi", zh: "双核 AN7583 · 1×2.5G + 3×GE · 满血 USB 3.0 · 原生 L2B 桥接 PPPoE 加速", en: "Dual-core AN7583 · 1×2.5G + 3×GE · Fixed USB 3.0 · Native L2B bridged PPPoE offload" },
+      { p: "airoha", tag: "AN7583", model: "FiberHome HG5580A / HG5380A", prof: "fiberhome_hg5580a-ubi", zh: "双机通刷 UBI · 1×2.5G (YT8821) + 3×GE · paged-bosa / EN7572", en: "Universal HG5580A/HG5380A UBI · 1×2.5G (YT8821) + 3×GE · paged-bosa / EN7572" },
+      { p: "airoha", tag: "AN7583", model: "VSOL V2902A-S", prof: "vsol_v2902a-s", zh: "1×GE + 1×10G SFP+ · EN7572 XG/XGS-PON · 32 MiB 精简版 (tcboot/tclinux/sysupgrade)", en: "1×GE + 1×10G SFP+ · EN7572 XG/XGS-PON · Lean 32 MiB stock-compatible images" },
+      // Realtek RTL9617C (10)
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1500-H10 2.5G", prof: "youhua_pt1500_h10_2p5g", zh: "1×2.5G + 3×GE · 10G PON · 原生 ARM64 FXS (Le964x) · PE0/PE1 卸载", en: "1×2.5G + 3×GE · 10G PON · Native ARM64 FXS (Le964x) · PE0/PE1 offload" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1500-H01 2.5G", prof: "youhua_pt1500_h01_2p5g", zh: "1×2.5G + 3×GE · 10G PON · PE0/PE1 硬件卸载", en: "1×2.5G + 3×GE · 10G PON · PE0/PE1 hardware offload" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-H10-CU 2.5G", prof: "youhua_pt1570_h10_cu_2p5g", zh: "1×2.5G + 3×GE · RTL8852CE+RTL8192XBE WFO · 原生 ARM64 FXS", en: "1×2.5G + 3×GE · RTL8852CE+RTL8192XBE WFO · Native ARM64 FXS" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-H10-CT 2.5G", prof: "youhua_pt1570_h10_ct_2p5g", zh: "1×2.5G + 3×GE · Wi-Fi WFO (共享 LED) · 原生 ARM64 FXS", en: "1×2.5G + 3×GE · Wi-Fi WFO (shared LED) · Native ARM64 FXS" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Youhua PT1570-R10 4GE", prof: "youhua_pt1570_r10_4ge", zh: "4×GE · 10G PON · RTL8852CE + RTL8192XBE Wi-Fi WFO", en: "4×GE · 10G PON · RTL8852CE + RTL8192XBE Wi-Fi WFO" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFCA1 2.5G (RTL9607DM)", prof: "tianyi_tyfca1_2p5g", zh: "1×2.5G + 3×GE · GPON/EPON · Wi-Fi WFO · 700 MHz 默认 OPP", en: "1×2.5G + 3×GE · GPON/EPON · Wi-Fi WFO · 700 MHz default OPP" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 2.5G (FPGA)", prof: "tianyi_tyfza1_2p5g", zh: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · 紫光 2.5G FTTR FPGA", en: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · Pango 2.5G FTTR FPGA" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 4GE (FPGA)", prof: "tianyi_tyfza1_4ge", zh: "4×GE · Wi-Fi WFO · PEF31001 FXS · 紫光 2.5G FTTR FPGA", en: "4×GE · Wi-Fi WFO · PEF31001 FXS · Pango 2.5G FTTR FPGA" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 2.5G (ASIC)", prof: "tianyi_tyfza1_2p5g_asic", zh: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC", en: "1×2.5G + 3×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC" },
+      { p: "rtl9617c", tag: "RTL9617C", model: "Tianyi TYFZA1 4GE (ASIC)", prof: "tianyi_tyfza1_4ge_asic", zh: "4×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC", en: "4×GE · Wi-Fi WFO · PEF31001 FXS · UMM1001M FTTR ASIC" },
+      // ZTE ZX279133 / ZX279132 (17)
+      { p: "zte", tag: "ZX279133", model: "STAR SG350H", prof: "star_sg350h", zh: "zxboot-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线 NPPT NPU", en: "zxboot-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired NPPT NPU" },
+      { p: "zte", tag: "ZX279133", model: "CMDC HX5-9saLite", prof: "cmdc_hx5-9salite", zh: "zxboot-ubi (多配置) · 1×2.5G + 3×GE · 10G PON · 2×USB", en: "zxboot-ubi (multi-conf) · 1×2.5G + 3×GE · 10G PON · 2×USB" },
+      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D840N", prof: "skyworth_sk-d840n", zh: "zxboot-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "zxboot-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired" },
+      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D847N", prof: "skyworth_sk-d847n", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)" },
+      { p: "zte", tag: "ZX279133", model: "Skyworth SK-D849N (CU)", prof: "skyworth_sk-d849n-cu", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7005MV3", prof: "zte_f7005mv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7005TV3", prof: "zte_f7005tv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G-EPON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G-EPON · 2×USB · Wired" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7015TV3", prof: "zte_f7015tv3", zh: "nand-ubi · 1×2.5G + 3×GE · XG-PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · XG-PON · 2×USB · Wired" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7015UV3b", prof: "zte_f7015uv3b", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · 纯有线", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · 2×USB · Wired" },
+      { p: "zte", tag: "ZX279132", model: "ZTE ZXHN G7615", prof: "zte_g7615", zh: "Syzygy 双 UBI · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE) + ZTE Mesh", en: "Syzygy dual-UBI · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE) + ZTE Mesh" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615MV3", prof: "zte_f7615mv3", zh: "仅 initramfs 内存引导 · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE)", en: "Stage-1 initramfs only · 1×2.5G + 3×GE · MT7916 Wi-Fi 6 (WOE)" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615MV30", prof: "zte_f7615mv30", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615TV3", prof: "zte_f7615tv3", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN F7615UV3b", prof: "zte_f7615uv3b", zh: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)", en: "nand-ubi · 1×2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE)" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7615AV5", prof: "zte_g7615av5", zh: "ZX279201 2.5G + 3×GE · Combo PON · MT7916 Wi-Fi 6 + FTTR OLT + Mesh", en: "ZX279201 2.5G + 3×GE · Combo PON · MT7916 Wi-Fi 6 + FTTR OLT + Mesh" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7615V2", prof: "zte_g7615v2", zh: "ZX279201 2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE) + FTTR OLT", en: "ZX279201 2.5G + 3×GE · 10G PON · MT7916 Wi-Fi 6 (WOE) + FTTR OLT" },
+      { p: "zte", tag: "ZX279133", model: "ZTE ZXHN G7715V5", prof: "zte_g7715v5", zh: "ZX279201 2.5G + 3×GE · 10G PON · QCN9224 Wi-Fi 7 (ath12k 双 MAC)", en: "ZX279201 2.5G + 3×GE · 10G PON · QCN9224 Wi-Fi 7 (ath12k dual-MAC)" },
+      // ZTE ZX279128 (1)
+      { p: "zx279128", tag: "ZX279128", model: "ZTE ZXHN Z500 (HW V11)", prof: "zte_zxhn-z500", zh: "ARMv7 双核 · 3×GE 片上 PPE · MT7613BE + MT7603E (L2C IO 锁) · 原厂双槽回退", en: "ARMv7 Dual-Core · 3×GE PPE · MT7613BE + MT7603E (L2C IO lock) · Dual-slot fail-safe" },
+      // Broadcom BCM685xx (1)
+      { p: "bcmbca", tag: "BCM685xx", model: "Tianyi TEWA-1108V (2.5G)", prof: "tianyi_tewa_1108v", zh: "BCM68560_B1 零闭源 Blob · 1×2.5G + 3×GE · 8 核 Runner GEN4 · 10G PON · FXS · U-Boot 2026.07 + 免拆机工具", en: "BCM68560_B1 Zero-Blob · 1×2.5G + 3×GE · 8-Core Runner GEN4 · 10G PON · FXS · U-Boot 2026.07 + Migration Tools" }
+    ];
+
+    const FALLBACK_RELEASES = [
+      { tag: "Airoha AN7581 / AN7583", name: "OpenONU Airoha Linux 7.4 Fleet (17 Profiles)", url: "https://github.com/OpenONU/OpenONU/releases", assets: "17 Profiles + SHA256SUMS" },
+      { tag: "Realtek RTL9617C", name: "OpenONU RTL9617C Linux 7.4 FIT .itb (10 Profiles + Honk .apk)", url: "https://github.com/OpenONU/OpenONU/releases", assets: "10 .itb + Honk .apk" },
+      { tag: "ZTE ZX279133/32", name: "OpenONU ZTE 17-ONU Linux 7.4 Fleet", url: "https://github.com/OpenONU/OpenONU/releases", assets: "16 sysupgrade + 17 initramfs" },
+      { tag: "ZTE ZX279128", name: "OpenONU ZTE ZXHN Z500 Linux 7.4 ARMv7", url: "https://github.com/OpenONU/OpenONU/releases", assets: "sysupgrade + initramfs.uImage" },
+      { tag: "Broadcom BCM685xx", name: "OpenONU Broadcom BCM685xx Linux 7.4 (TEWA-1108V + U-Boot + Tools)", url: "https://github.com/OpenONU/OpenONU/releases", assets: ".itb + U-Boot + factory + migration" }
+    ];
+
+    const I18N = {
+      zh: {
+        nav_platforms: "五大平台", nav_devices: "46 款机型", nav_releases: "固件下载", nav_ui: "主题预览", nav_guide: "刷机指南", nav_sister: "姊妹项目 OpenFIR",
+        hero_badge: "Linux 7.4 正式版 · 五大光猫芯片平台 · 46 款独立机型",
+        hero_title: "新一代开源光猫与网关固件",
+        hero_sub: "基于主线 OpenWrt 与 Linux 7.4 正式版内核，深度整合 Airoha AN7581/AN7583、Realtek RTL9617C、ZTE ZX279133/ZX279128 与 Broadcom BCM685xx 五大 PON 硬件平台，全栈硬件卸载、原生光口协议栈与毛玻璃遥测面板开箱即用。",
+        cta_releases: "⬇️ 下载最新固件 (Releases)", cta_repo: "📦 浏览 GitHub 源码", cta_fir: "◆ 访问姊妹项目 OpenFIR",
+        kpi_socs: "主流 PON 芯片平台", kpi_devices: "独立优化机型配置", kpi_kernel: "全平台统一主线正式版内核", kpi_ebpf: "eBPF 生态 + 全栈原生 nftables",
+        fir_kicker: "✨ OpenONU 官方姊妹项目 · 同作者力作",
+        fir_title: "零依赖全平台高 BDP 混合高速文件/目录传输引擎",
+        fir_btn: "前往 github.com/openfir →",
+        fir_desc: "专为千兆/万兆宽带、家庭 NAS 同步、跨运营商及高延迟高丢包跨网环境打造的开源高速传输协议与六大平台原生毛玻璃客户端套件。100% Apache-2.0 洁净源码、零第三方 GitHub/UI 框架依赖，与 OpenONU 光猫软路由天生绝配！",
+        fir_c1_t: "⚡ 抗 QoS 双栈引擎", fir_c1_d: "单端口融合 TLS 1.3 + UDP GSO/GRO，运营商 UDP 限速自动亚秒级回退",
+        fir_c2_t: "🛡️ 0% 开销 Cauchy RS FEC", fir_c2_d: "无丢包零开销，弱网高丢包环境毫秒级突发包纠错恢复",
+        fir_c3_t: "🧬 Rabin CDC 去重 & 续传", fir_c3_d: "1981 Rabin 增量分块、无打包目录直传、崩溃续传与 BLAKE2b Merkle 校验",
+        fir_c4_t: "🎨 6 大平台原生毛玻璃端", fir_c4_d: "Linux C11 TUI (72 KiB) / X11 GUI (122 KiB) / Win / macOS / iOS / Android",
+        plat_title: "五大硬件平台深度架构", plat_sub: "每个平台独立启用 per-device rootfs、原生硬件加速与严格 CI 内存/体积门禁",
+        p1_t: "Airoha AN7581 & AN7583", p1_d: "整合 pbs05/ponwrt 光口栈、原生 L2B 桥接 & 桥接 PPPoE PPE 硬件加速、luci-app-airoha-npu v1.4.0、SkyHigh SPI-NAND 修复、XG-PON 组播 GEM 无感门控、USB 3.0 SerDes 修复与 1.4 GHz 安全超频，涵盖诺基亚 XG-040G-MD/TF/MF、烽火、芯德 V2902A-S 等 17 款机型。",
+        p2_t: "Realtek RTL9617C (Taurus)", p2_d: "四核 Cortex-A53 + 双核 800 MHz Taroko MIPS PE0/PE1 硬件卸载与 Wi-Fi WFO；严格满足 U-Boot 内存窗口（.itb < 48 MiB、内核 < 16 MiB），采用分离式 vmlinux-btf 内置 DAE v2.1.3，同 Release 提供 Honk .apk 一键安装包，支持友华 PT1500/PT1570 与天翼 TYFCA1/TYFZA1 FTTR。",
+        p3_t: "ZTE ZX279133 / ZX279132", p3_d: "完整移植 ZWRT 至 Linux 7.4，原生 XG/XGS-PON/GPON/10G-EPON 多 BOSA 自动校准、NPPT NPU 全栈硬件卸载、Smart SQM v5 + 32 MiB SE-DDR、BTTL SEC 24 算法硬件加解密、kmod-npu-tun XDP 卸载、MT7916 Wi-Fi 6 WOE 与 QCN9224 Wi-Fi 7（ath12k）。",
+        p4_t: "ZTE ZX279128 (ZXHN Z500)", p4_d: "双核 Cortex-A9 完整支持片上 PPE + 3×GE 交换、MT7613BE (5 GHz) + MT7603E (2.4 GHz) 与 L2C-310 IO 读锁、FullCone NAT、原生 nftables TPROXY/Socket/TUN 模块与精简 OpenONU LuCI，完整兼容原厂双槽安全回退分区。",
+        p5_t: "Broadcom BCM685xx (TEWA-1108V)", p5_d: "100% 纯源码零闭源 Blob！XRDP 4 口网卡（2.5G YT8821C/RTL8221B 自适应）、8 核 Runner GEN4 v41 双栈 NATC + 512×256b TCAM + Fake-IP/QUIC 防护、10G PON + OMCI、500–1650 MHz 超频与 Maestro AVS、零闭源 Si32192 FXS，同 Release 发布源码构建 U-Boot 2026.07 与免拆机迁移工具。",
+        p6_t: "跨平台统一现代体验", p6_d: "全系 64 位平台标配 DAE v2.1.3 + Honk v0.1.0-beta.8（内置 doona Web UI）、完整保留原生 nftables TPROXY / Socket / NFQUEUE / TUN 内核模块、65536 最大连接数、FullCone NAT、USB 3.0 UASP 自动挂载 + Samba 4、WireGuard & Tailscale 以及 4 曲线实时遥测毛玻璃 LuCI。",
+        dev_title: "全部 46 款支持机型速查表", dev_sub: "按平台筛选或输入型号 / Profile 关键词即时搜索", tab_all: "全部 (46)",
+        th_plat: "平台", th_model: "品牌与机型", th_profile: "编译 Profile", th_spec: "硬件规格与特性",
+        rel_title: "官方最新固件下载 (GitHub Releases)", rel_sub: "五大平台独立维护最新稳定 Release，附完整 SHA256SUMS 校验清单", rel_all: "查看全部 Releases →",
+        ui_title: "OpenONU 毛玻璃主题与实时 4 曲线遥测面板", ui_sub: "首次开机默认启用中文与 HTTPS，首页提供零闪存损耗 4 分钟内存环形缓冲实时网速、温度、主频与内存曲线",
+        shot_light: "OpenONU LuCI 浅色毛玻璃主题与首页实时曲线看板", shot_dark: "OpenONU LuCI 深色毛玻璃主题与首页实时曲线看板",
+        guide_title: "刷机安全须知与快速上手", guide_sub: "刷机前请务必阅读以下关键注意事项，保护原厂光模块校准数据",
+        safety_warn: "<strong>⚠️ 刷机红线警告：</strong>刷机前务必完整备份原机光模块校准与身份分区（如 <code>bosa</code>、<code>ri</code>、<code>factory</code>、<code>reservearea</code>、<code>parameter tags</code>、<code>wlan</code>、<code>usercfg</code>）。严禁跨芯片/跨机型混刷固件或 U-Boot！从 ImmortalWrt（<code>opkg</code>）迁移至 OpenONU（<code>apk</code>）时请务必执行 <code>sysupgrade -n</code> 不保留旧配置。",
+        g1_t: "1. 核对机型与 SHA256", g1_d: "在对应平台的 Release 下载页面核对 <code>SHA256SUMS.txt</code>，确保 Profile 与设备完全匹配（注意 AN7581 常规版本与 <code>-usb-sfp</code> 改机版本的区别）。",
+        g2_t: "2. 首次登录与网络配置", g2_d: "刷入重启后访问 <code>https://192.168.1.1</code>，按需配置 PON 注册参数（LOID / SN / 密码）、PPPoE 拨号或原生硬件加速桥接模式。",
+        g3_t: "3. 搭配姊妹项目 OpenFIR", g3_d: "在家庭 NAS、服务器或个人电脑上搭配 <a href=\"https://github.com/openfir\" target=\"_blank\" rel=\"noopener\"><strong>OpenFIR</strong></a>，享受 TLS 1.3 + UDP GSO/GRO + Cauchy RS FEC 的全平台零依赖高速文件/目录传输体验。",
+        footer_copy: "基于 OpenWrt 与 Linux 7.4 正式版构建 · GPL-2.0 / Apache-2.0 开源发布",
+        search_ph: "搜索机型或 Profile (如 040G / F7615 / TEWA)...",
+        dl_btn: "前往下载 →",
+        assets_cnt: "个文件"
+      },
+      en: {
+        nav_platforms: "5 Platforms", nav_devices: "46 Profiles", nav_releases: "Releases", nav_ui: "UI Preview", nav_guide: "Guide", nav_sister: "Sister Project: OpenFIR",
+        hero_badge: "Linux 7.4 Final · 5 Major PON SoCs · 46 Device Profiles",
+        hero_title: "Modern OpenWrt Optical Gateway Firmware",
+        hero_sub: "Built on mainline OpenWrt and Linux 7.4 Final, uniting Airoha AN7581/AN7583, Realtek RTL9617C, ZTE ZX279133/ZX279128, and Broadcom BCM685xx with full hardware offload, native PON stacks, and a frosted-glass telemetry UI.",
+        cta_releases: "⬇️ Download Releases", cta_repo: "📦 Browse GitHub Repo", cta_fir: "◆ Explore Sister Project OpenFIR",
+        kpi_socs: "Major PON SoC Targets", kpi_devices: "Isolated Device Profiles", kpi_kernel: "Unified Mainline Kernel", kpi_ebpf: "eBPF Stack + Native nftables",
+        fir_kicker: "✨ Official OpenONU Sister Project · Same Author",
+        fir_title: "Zero-Dependency High-BDP Hybrid File & Directory Transfer Engine",
+        fir_btn: "Visit github.com/openfir →",
+        fir_desc: "Clean-room Apache-2.0 high-speed transfer protocol & 6-platform native frosted-glass client suite engineered for gigabit/10G broadband, NAS sync, and cross-border high-latency links — zero third-party UI or GitHub deps, the ideal companion to OpenONU.",
+        fir_c1_t: "⚡ Anti-QoS Dual-Stack Engine", fir_c1_d: "Single-port TLS 1.3 + UDP GSO/GRO with sub-second failover under ISP UDP throttling",
+        fir_c2_t: "🛡️ 0%-Overhead Cauchy RS FEC", fir_c2_d: "Zero parity overhead on clean links; instant burst-loss recovery on lossy paths",
+        fir_c3_t: "🧬 Rabin CDC + Crash-Resume", fir_c3_d: "1981 Rabin deduplication, tarless directory sync, resume & BLAKE2b Merkle proof",
+        fir_c4_t: "🎨 6 Native Frosted-Glass Apps", fir_c4_d: "Linux C11 TUI (72 KiB), X11 GUI (122 KiB), Win D2D, macOS, iOS & Android",
+        plat_title: "Five-Target Hardware Architecture", plat_sub: "Isolated per-device rootfs, native hardware acceleration, and strict CI memory/size gates on every target",
+        p1_t: "Airoha AN7581 & AN7583", p1_d: "Integrates pbs05/ponwrt XPON stack, native L2B bridge & bridged PPPoE PPE hardware offload, luci-app-airoha-npu v1.4.0, SkyHigh SPI-NAND fix, hitless XG-PON multicast GEM gate, USB 3.0 SerDes fix, and 1.4 GHz turbo scaling across 17 models.",
+        p2_t: "Realtek RTL9617C (Taurus)", p2_d: "Quad Cortex-A53 + dual 800 MHz Taroko MIPS PE0/PE1 offload & Wi-Fi WFO; strictly U-Boot compliant (<48 MiB .itb, <16 MiB kernel Image), detached vmlinux-btf with built-in DAE v2.1.3 + attached Honk .apk packages across 10 profiles.",
+        p3_t: "ZTE ZX279133 / ZX279132", p3_d: "Full Linux 7.4 port of ZWRT with native XG/XGS-PON/GPON/10G-EPON multi-BOSA auto-calibration, NPPT NPU full-stack offload, Smart SQM v5 + 32 MiB SE-DDR, BTTL SEC 24-algo crypto, kmod-npu-tun XDP, MT7916 Wi-Fi 6 WOE, and QCN9224 Wi-Fi 7.",
+        p4_t: "ZTE ZX279128 (ZXHN Z500)", p4_d: "Dual-core ARMv7 Cortex-A9 with on-SoC PPE + 3×GE switch, MT7613BE + MT7603E with L2C-310 IO read lock, FullCone NAT, native nftables TPROXY/Socket/TUN kmods, lean OpenONU LuCI, and stock dual-slot fail-safe layout.",
+        p5_t: "Broadcom BCM685xx (TEWA-1108V)", p5_d: "100% pure-source zero-blob port! XRDP 4-port Ethernet (2.5G YT8821C/RTL8221B auto-detect), 8-core Runner GEN4 v41 dual-stack NATC + 512×256b TCAM + Fake-IP/QUIC guard, 10G PON + OMCI, 500–1650 MHz OC + Maestro AVS, zero-blob Si32192 FXS, plus source-built U-Boot 2026.07 & solderless migration tools.",
+        p6_t: "Unified Cross-Platform Experience", p6_d: "All 64-bit targets ship DAE v2.1.3 + Honk v0.1.0-beta.8 (embedded doona Web UI), native nftables TPROXY/Socket/NFQUEUE/TUN kmods, 65536 max conntrack, FullCone NAT, USB 3.0 UASP auto-mount + Samba 4, WireGuard & Tailscale, and the frosted-glass 4-chart LuCI telemetry dashboard.",
+        dev_title: "All 46 Supported Device Profiles", dev_sub: "Filter by platform or search instantly by model or profile name", tab_all: "All (46)",
+        th_plat: "Platform", th_model: "Vendor & Model", th_profile: "Build Profile", th_spec: "Hardware & Offload Highlights",
+        rel_title: "Latest Firmware Releases (GitHub)", rel_sub: "One clean latest Release per platform, verified with SHA256SUMS", rel_all: "All Releases →",
+        ui_title: "OpenONU Frosted-Glass Theme & Live 4-Chart Telemetry", ui_sub: "Zero-flash-wear 4-minute RAM ring buffer showing live RX/TX throughput, CPU temperature, frequency, and memory curves",
+        shot_light: "OpenONU LuCI Light Frosted-Glass Dashboard", shot_dark: "OpenONU LuCI Dark Frosted-Glass Dashboard",
+        guide_title: "Flashing Safety & Quick Start", guide_sub: "Read before flashing to keep your optical transceiver calibration intact",
+        safety_warn: "<strong>⚠️ Critical Safety Notice:</strong> Always back up original optical calibration & board identity partitions (<code>bosa</code>, <code>ri</code>, <code>factory</code>, <code>reservearea</code>, <code>parameter tags</code>, <code>wlan</code>, <code>usercfg</code>) before flashing. Never cross-flash firmware or U-Boot across SoCs or board variants! When migrating from ImmortalWrt (<code>opkg</code>) to OpenONU (<code>apk</code>), always run <code>sysupgrade -n</code>.",
+        g1_t: "1. Verify Profile & SHA256", g1_d: "Verify <code>SHA256SUMS.txt</code> from the matching platform Release and confirm your exact board profile (e.g. standard <code>-ubi</code> vs hardware-mod <code>-usb-sfp</code>).",
+        g2_t: "2. First Login & Configuration", g2_d: "After flashing and rebooting, open <code>https://192.168.1.1</code> to configure PON credentials, PPPoE, or native hardware-offloaded bridge mode.",
+        g3_t: "3. Pair with Sister Project OpenFIR", g3_d: "Deploy <a href=\"https://github.com/openfir\" target=\"_blank\" rel=\"noopener\"><strong>OpenFIR</strong></a> on your NAS, servers, and desktops for zero-dependency TLS 1.3 + UDP GSO/GRO + Cauchy RS FEC high-speed transfers.",
+        footer_copy: "Built on OpenWrt & Linux 7.4 Final · Open-Source GPL-2.0 / Apache-2.0",
+        search_ph: "Search model or profile (e.g. 040G / F7615 / TEWA)...",
+        dl_btn: "Download →",
+        assets_cnt: "assets"
+      }
+    };
+
+    let lang = (localStorage.getItem("openonu_lang") || ((navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en"));
+    let theme = localStorage.getItem("openonu_theme") || "dark";
+    let activePlat = "all";
+    let liveReleases = null;
+
+    const platBadgeClass = { airoha: "t-airoha", rtl9617c: "t-rtk", zte: "t-zte", zx279128: "t-zte7", bcmbca: "t-bcm" };
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.getElementById("themeBtn").textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+
+    function applyLang() {
+      const dict = I18N[lang];
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+      document.getElementById("deviceSearch").placeholder = dict.search_ph;
+      document.getElementById("langBtn").textContent = lang === "zh" ? "English" : "简体中文";
+      document.getElementById("shotLight").src = lang === "zh"
+        ? "https://github.com/user-attachments/assets/5314faad-570b-4e53-a41e-14320567e501"
+        : "https://github.com/user-attachments/assets/ae5d8e87-a86a-4f78-b133-6a3d9a47e145";
+      document.getElementById("shotDark").src = lang === "zh"
+        ? "https://github.com/user-attachments/assets/8c9434b7-ef4d-4d34-a177-15c3b94b02fb"
+        : "https://github.com/user-attachments/assets/a376aa11-6528-40ce-85b2-7e412ea6fee1";
+      renderDevices();
+      renderReleases();
+    }
+
+    function renderDevices() {
+      const q = (document.getElementById("deviceSearch").value || "").trim().toLowerCase();
+      const rows = DEVICES.filter((d) => {
+        if (activePlat !== "all" && d.p !== activePlat) return false;
+        if (!q) return true;
+        return (d.model + " " + d.prof + " " + d.tag + " " + d.zh + " " + d.en).toLowerCase().includes(q);
+      });
+      const tbody = document.getElementById("deviceTbody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:26px;">${lang === "zh" ? "未找到匹配的机型配置" : "No matching device profiles found"}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((d) => `
+        <tr>
+          <td><span class="tag ${platBadgeClass[d.p]}" style="margin:0;">${d.tag}</span></td>
+          <td><strong>${d.model}</strong></td>
+          <td><code>${d.prof}</code></td>
+          <td style="color:var(--text-2);">${lang === "zh" ? d.zh : d.en}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderReleases() {
+      const grid = document.getElementById("releasesGrid");
+      const dict = I18N[lang];
+      const list = liveReleases || FALLBACK_RELEASES;
+      grid.innerHTML = list.map((r) => `
+        <article class="rel-card">
+          <div>
+            <div class="rel-meta">
+              <span class="rel-tag">${r.tag}</span>
+              <span>${r.date || r.assets}</span>
+            </div>
+            <h3 style="margin:10px 0 6px;font-size:1.02rem;">${r.name}</h3>
+            ${r.count ? `<div style="font-size:0.83rem;color:var(--text-muted);">${r.count} ${dict.assets_cnt}</div>` : ""}
+          </div>
+          <div>
+            <a class="btn btn-secondary" style="padding:8px 14px;font-size:0.86rem;" href="${r.url}" target="_blank" rel="noopener">${dict.dl_btn}</a>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    async function loadLiveReleases() {
+      try {
+        const res = await fetch("https://api.github.com/repos/OpenONU/OpenONU/releases?per_page=10", {
+          headers: { Accept: "application/vnd.github+json" }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!Array.isArray(data) || !data.length) return;
+        liveReleases = data.map((r) => ({
+          tag: r.tag_name,
+          name: r.name || r.tag_name,
+          url: r.html_url,
+          date: (r.published_at || "").slice(0, 10),
+          count: Array.isArray(r.assets) ? r.assets.length : 0
+        }));
+        renderReleases();
+      } catch (_) {}
+    }
+
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "zh" ? "en" : "zh";
+      localStorage.setItem("openonu_lang", lang);
+      applyLang();
+    });
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      theme = theme === "dark" ? "light" : "dark";
+      localStorage.setItem("openonu_theme", theme);
+      applyTheme();
+    });
+    document.getElementById("platTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      activePlat = btn.dataset.plat;
+      document.querySelectorAll("#platTabs .tab").forEach((t) => t.classList.toggle("active", t === btn));
+      renderDevices();
+    });
+    document.getElementById("deviceSearch").addEventListener("input", renderDevices);
+
+    applyTheme();
+    applyLang();
+    loadLiveReleases();
+  </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+From: OpenONU <openonu@users.noreply.github.com>
+Subject: [PATCH] net: phy: mediatek: disable AN7581 GSW PHY interrupts on Linux 7.4
+
+Linux 7.4 added .config_intr = genphy_no_config_intr and
+.handle_interrupt = genphy_handle_interrupt_no_ack to MTK_GPHY_ID_AN7581
+in mtk-ge-soc.c (unlike EN7528 and AN7583, which keep phylib polling).
+On Airoha AN7581 hardware with mt7530-mmio (REGMAP_IRQ), link-change
+interrupts on GICv3 63 stall with MT7530_SYS_INT_STS bit 19 stuck high
+until the CPU performs an MMIO read in the 0x7000 register page, leaving
+internal GSW gigabit ports stuck in NO-CARRIER after link flap.
+
+Drop the interrupt callbacks on MTK_GPHY_ID_AN7581 so phylib cleanly
+uses polling across all AN7581 boards (matching EN7528, AN7583, and
+Linux 6.18 behavior).
+
+Signed-off-by: OpenONU <openonu@users.noreply.github.com>
+---
+--- a/drivers/net/phy/mediatek/mtk-ge-soc.c
++++ b/drivers/net/phy/mediatek/mtk-ge-soc.c
+@@ -1541,8 +1541,6 @@ static struct phy_driver mtk_socphy_driv
+ 	{
+ 		PHY_ID_MATCH_EXACT(MTK_GPHY_ID_AN7581),
+ 		.name		= "Airoha AN7581 PHY",
+-		.config_intr	= genphy_no_config_intr,
+-		.handle_interrupt = genphy_handle_interrupt_no_ack,
+ 		.probe		= an7581_phy_probe,
+ 		.led_blink_set	= mt798x_phy_led_blink_set,
+ 		.led_brightness_set = mt798x_phy_led_brightness_set,

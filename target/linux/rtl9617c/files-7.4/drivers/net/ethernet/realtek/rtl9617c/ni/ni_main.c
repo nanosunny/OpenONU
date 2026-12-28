@@ -200,8 +200,14 @@ static void rtl_ni_irq_enable(struct rtl9617c_ni *ni, unsigned int cpu,
 			      bool enable)
 {
 	u32 mask = RTL_QM_EPP64_P_INT_EN(cpu);
+	u32 val = readl(ni->base + RTL_QM_EPP64_P3_0_INT_EN);
 
-	rtl_ni_rmw(ni, RTL_QM_EPP64_P3_0_INT_EN, mask, enable ? mask : 0);
+	if (enable)
+		val |= mask;
+	else
+		val &= ~mask;
+	writel(val, ni->base + RTL_QM_EPP64_P3_0_INT_EN);
+	readl(ni->base + RTL_QM_EPP64_P3_0_INT_EN);
 }
 
 static bool rtl_ni_is_port_dev(const struct rtl9617c_ni *ni,
@@ -961,6 +967,9 @@ static int rtl_ni_probe(struct platform_device *pdev)
 		dev_err(dev, "devm_mutex_init(lock) failed: %d\n", ret);
 		return ret;
 	}
+	ret = devm_mutex_init(dev, &ni->wifi_radio_lock);
+	if (ret)
+		return ret;
 	ret = devm_mutex_init(dev, &ni->wifi_reset_lock);
 	if (ret) {
 		dev_err(dev, "devm_mutex_init(wifi_reset_lock) failed: %d\n",

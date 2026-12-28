@@ -176,7 +176,12 @@ pub fn run_agent(
     if let Some(serial) = backend.active_serial_number()? {
         identity.serial_number = serial.to_vec();
     }
+    let parent_pon = parent_interface_name(interface).ok();
     let mut mib = Mib::from_identity(&identity);
+    let pon_name = parent_pon.as_deref().unwrap_or("pon0");
+    mib.set_frontend_debugfs_path(std::path::PathBuf::from(format!(
+        "/sys/kernel/debug/airoha-xpon-{pon_name}/frontend"
+    )));
     let socket = PacketSocket::open(interface)?;
     let status = StatusHub::new(interface, loid_configured);
     let initial_provisioning = mib.provisioning_snapshot();
@@ -189,7 +194,6 @@ pub fn run_agent(
     let _control_server = start_server(control_socket, status.clone())?;
     let mut receive_buffer = [0u8; RECEIVE_BUFFER_LEN];
     let mut cache = VecDeque::<CachedResponse>::with_capacity(RESPONSE_CACHE_SIZE);
-    let parent_pon = parent_interface_name(interface).ok();
     let mut olt_reboot_due: Option<Instant> = None;
     let mut olt_reboot_guard = OltRebootGuard::default();
 

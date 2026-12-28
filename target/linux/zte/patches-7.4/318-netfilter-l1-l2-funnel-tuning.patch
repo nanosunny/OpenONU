@@ -6,11 +6,9 @@ nf_conntrack_hash and nf_nat_bysource scale together at cold load, skip
 redundant allocation/locking on no-op nf_conntrack_hash_resize(), and add a
 zero-ABI-drift post-SQM packet/reply admission gate in nft_flow_offload to keep
 unreplied UDP probes, DNS/NTP queries, and tiny mice flows out of nf_flow_table.
-diff --git a/include/net/netfilter/nf_conntrack.h b/include/net/netfilter/nf_conntrack.h
-index ddfc0cf..c998993 100644
 --- a/include/net/netfilter/nf_conntrack.h
 +++ b/include/net/netfilter/nf_conntrack.h
-@@ -116,6 +116,10 @@ struct nf_conn {
+@@ -116,6 +116,10 @@
  #if defined(CONFIG_NF_CONNTRACK_MARK)
  	u_int32_t mark;
  #endif
@@ -21,7 +19,7 @@ index ddfc0cf..c998993 100644
  
  #ifdef CONFIG_NF_CONNTRACK_SECMARK
  	u_int32_t secmark;
-@@ -126,6 +130,10 @@ struct nf_conn {
+@@ -126,6 +130,10 @@
  
  	/* Storage reserved for other modules, must be the last member */
  	union nf_conntrack_proto proto;
@@ -32,11 +30,9 @@ index ddfc0cf..c998993 100644
  };
  
  static inline struct nf_conn *
-diff --git a/net/netfilter/nf_conntrack_core.c b/net/netfilter/nf_conntrack_core.c
-index e7f9989..17532e8 100644
 --- a/net/netfilter/nf_conntrack_core.c
 +++ b/net/netfilter/nf_conntrack_core.c
-@@ -2572,6 +2572,11 @@ int nf_conntrack_hash_resize(unsigned int hashsize)
+@@ -2573,6 +2573,11 @@
  	if (!hashsize)
  		return -EINVAL;
  
@@ -48,7 +44,7 @@ index e7f9989..17532e8 100644
  	hash = nf_ct_alloc_hashtable(&hashsize, 1);
  	if (!hash)
  		return -ENOMEM;
-@@ -2666,6 +2671,8 @@ int nf_conntrack_init_start(void)
+@@ -2667,6 +2672,8 @@
  			nf_conntrack_htable_size = 262144;
  		else if (nr_pages > (1024 * 1024 * 1024 / PAGE_SIZE))
  			nf_conntrack_htable_size = 65536;
@@ -57,8 +53,6 @@ index e7f9989..17532e8 100644
  
  		if (nf_conntrack_htable_size < 1024)
  			nf_conntrack_htable_size = 1024;
-diff --git a/net/netfilter/nft_flow_offload.c b/net/netfilter/nft_flow_offload.c
-index 8b9e3d9..47cbfdf 100644
 --- a/net/netfilter/nft_flow_offload.c
 +++ b/net/netfilter/nft_flow_offload.c
 @@ -1,7 +1,9 @@
@@ -87,7 +81,7 @@ index 8b9e3d9..47cbfdf 100644
  struct nft_flow_offload {
  	struct nft_flowtable	*flowtable;
  };
-@@ -147,6 +158,7 @@ static void nft_flow_offload_eval(const struct nft_expr *expr,
+@@ -147,6 +158,7 @@
  	struct flow_offload *flow;
  	enum ip_conntrack_dir dir;
  	struct nf_conn *ct;
@@ -95,7 +89,7 @@ index 8b9e3d9..47cbfdf 100644
  	int ret;
  
  	if (nft_flow_offload_skip(pkt->skb, nft_pf(pkt)))
-@@ -159,7 +171,11 @@ static void nft_flow_offload_eval(const struct nft_expr *expr,
+@@ -159,7 +171,11 @@
  	if (!routing)
  		nft_flow_offload_bridge_record(pkt, flowtable, ct, ctinfo);
  
@@ -108,7 +102,7 @@ index 8b9e3d9..47cbfdf 100644
  	case IPPROTO_TCP:
  		tcph = skb_header_pointer(pkt->skb, nft_thoff(pkt),
  					  sizeof(_tcph), &_tcph);
-@@ -168,6 +184,8 @@ static void nft_flow_offload_eval(const struct nft_expr *expr,
+@@ -168,6 +184,8 @@
  			goto out;
  		break;
  	case IPPROTO_UDP:
@@ -117,7 +111,7 @@ index 8b9e3d9..47cbfdf 100644
  		break;
  #ifdef CONFIG_NF_CT_PROTO_GRE
  	case IPPROTO_GRE: {
-@@ -196,11 +214,29 @@ static void nft_flow_offload_eval(const struct nft_expr *expr,
+@@ -196,11 +214,29 @@
  	if (!routing && !nft_flow_offload_bridge_ok(ct))
  		goto out;
  
@@ -146,4 +140,4 @@ index 8b9e3d9..47cbfdf 100644
 +
  	if (test_and_set_bit(IPS_OFFLOAD_BIT, &ct->status))
  		goto out;
- 
+ 	if (nft_flow_route(pkt, ct, &route, dir, priv->flowtable) < 0)

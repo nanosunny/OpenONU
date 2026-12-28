@@ -6,5 +6,7 @@ src-git video https://github.com/openwrt/video.git
 #src-git targets https://github.com/openwrt/targets.git
 #src-git oldpackages http://git.openwrt.org/packages.git
 #src-link custom /usr/src/openwrt/custom-feed
-src-git rtl9617c https://github.com/crysister/rtl9617c-packages.git^588559584bd09b7f218dc72c30e1f0dde4c6e925
+src-git rtl9617c https://github.com/crysister/rtl9617c-packages.git^2060898603eca21a389ef62ac352f968ab7b55a5
 src-git rtl9617c_toys https://github.com/crysister/rtl9617c-toys.git^7561dee9053e766d3a2a16adc251b62b688b3e98
+src-git bcm685xx https://github.com/crysister/bcm685xx-packages.git^abfd3669c8e98a3356eab94f25356b7c3c704ea2
+

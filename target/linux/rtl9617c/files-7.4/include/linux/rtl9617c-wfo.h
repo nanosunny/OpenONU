@@ -20,7 +20,9 @@ struct net_device;
 struct seq_file;
 struct sk_buff;
 
-#define RTL9617C_WFO_ABI_VERSION	0x00010001U
+#define RTL9617C_WFO_ABI_VERSION	0x00010003U
+#define RTL9617C_WFO_KEEP_HW_PN		U64_MAX
+#define RTL9617C_WFO_KEEP_HW_PN_BIT	(1ULL << 63)
 #define RTL9617C_WFO_MAX_MACIDS		128U
 #define RTL9617C_WFO_MAX_TIDS		8U
 #define RTL9617C_WFO_MAX_VIFS		16U
@@ -75,6 +77,7 @@ struct rtl9617c_wfo_sta_caps {
 	u8 addr[ETH_ALEN];
 	u8 bssid[ETH_ALEN];
 	struct net_device *netdev;
+	bool use_4addr;
 	bool wme;
 	bool has_ht;
 	bool has_vht;
@@ -94,6 +97,7 @@ struct rtl9617c_wfo_sta_caps {
 	u8 uapsd_queues;
 	u16 max_amsdu_len;
 	u16 ht_mcs_mask;
+	u16 min_hw_rate;
 };
 
 struct rtl9617c_wfo_tx_info {
@@ -106,6 +110,7 @@ struct rtl9617c_wfo_tx_info {
 	u8 data_bw;
 	u8 sec_cam_idx;
 	u8 sec_keyid;
+	u8 sec_type;
 	u8 sec_seq[6];
 	u16 data_rate;
 	bool use_rate;
@@ -130,6 +135,8 @@ struct rtl9617c_wfo_rx_meta {
 	u32 pkt_size;
 	u8 ta[ETH_ALEN];
 	u8 bssid[ETH_ALEN];
+	bool has_a4_sa;
+	u8 a4_sa[ETH_ALEN];
 };
 
 typedef bool (*rtl9617c_wfo_txq_hold_fn)(void *wfo_ctx, u8 macid, u8 ac,
@@ -199,6 +206,9 @@ struct rtl9617c_wfo_host_ops {
 				 const u8 *bssid, u8 macid, u32 rx_wd1);
 	void (*sta_eosp)(void *host_ctx, const u8 *sta_addr,
 			 const u8 *bssid, bool send_nullfunc, u8 tid);
+	void (*sync_tx_pn)(void *host_ctx, u8 macid, u8 keyidx, u64 tx_pn);
+	void (*account_ni_tx_airtime)(void *host_ctx, const u8 *sta_addr,
+				      const u8 *bssid, u8 ac, u32 bytes);
 };
 
 struct rtl9617c_wfo_radio_info {
@@ -248,6 +258,8 @@ struct rtl9617c_wfo_backend_ops {
 			  const struct rtl9617c_wfo_sta_caps *caps,
 			  bool associated);
 	void (*sta_notify)(void *wfo_ctx, u8 macid, bool asleep);
+	void (*sta_set_4addr)(void *wfo_ctx, u8 macid,
+			      struct net_device *netdev, bool enabled);
 	void (*vif_up)(void *wfo_ctx, const struct rtl9617c_wfo_vif_info *vif);
 	void (*vif_down)(void *wfo_ctx,
 			 const struct rtl9617c_wfo_vif_info *vif);
@@ -257,9 +269,26 @@ struct rtl9617c_wfo_backend_ops {
 					int num_frames, bool is_uapsd,
 					bool more_data);
 	bool (*has_buffered_frames)(void *wfo_ctx, u8 macid, u16 tids);
+
+	/* G2: PE self-healing recovery orchestration */
+	void (*quiesce_for_reset)(void *wfo_ctx);
+	void (*halt_all_cores)(void);
+	void (*halt_and_reclaim)(void *wfo_ctx);
+	void (*restore_host_fallback)(void *wfo_ctx);
+
+	/* G7: Per-radio debugfs directory lifecycle */
+	void (*debugfs_init)(void *wfo_ctx, struct dentry *dir);
+	void (*debugfs_exit)(void *wfo_ctx);
+
+	/* Channel switch / DFS quiesce and dynamic STA bandwidth sync */
+	void (*chan_switch_pause)(void *wfo_ctx, bool paused);
+	void (*sta_bw_update)(void *wfo_ctx,
+			      const struct rtl9617c_wfo_sta_caps *caps);
 };
 
 int rtl9617c_wfo_register_backend(const struct rtl9617c_wfo_backend_ops *ops);
 void rtl9617c_wfo_unregister_backend(const struct rtl9617c_wfo_backend_ops *ops);
+int rtl9617c_wfo_recover_backend(const struct rtl9617c_wfo_backend_ops *ops,
+				 bool reattach);
 
 #endif /* _LINUX_RTL9617C_WFO_H */

@@ -3,6 +3,7 @@
 #define RTL9617C_NI_PRIV_H
 
 #include <linux/atomic.h>
+#include <linux/bitmap.h>
 #include <linux/dma-mapping.h>
 #include <linux/hrtimer.h>
 #include <linux/if_vlan.h>
@@ -37,11 +38,12 @@
 #define RTL_NI_DMA_MASK			(RTL_NI_DMA_ENTRIES - 1)
 #define RTL_NI_DMA_BUF_SIZE		2048
 #define RTL_NI_DMA_HDR_LEN		16
-#define RTL_NI_TSO_SLOTS		16U
+#define RTL_NI_TSO_SLOTS		32U
 #define RTL_NI_TSO_MASK			(RTL_NI_TSO_SLOTS - 1)
+#define RTL_NI_TSO_GUARD		4U
 #define RTL_NI_TSO_BUF_SIZE		65536U
 #define RTL_NI_DMA_VP			8
-#define RTL_NI_DMA_GUARD		2
+#define RTL_NI_DMA_GUARD		4
 #define RTL_NI_TX_COPYBREAK		128U
 #define RTL_NI_TX_MAX_FRAGS		(MAX_SKB_FRAGS + 2)
 
@@ -69,7 +71,8 @@
 #define RTL_NI_WIFI_RADIOS		2
 #define RTL_NI_WIFI_EQ_5G_BUFS		2496U
 #define RTL_NI_WIFI_EQ_2G_BUFS		1248U
-#define RTL_NI_WIFI_EQ_BUFS		RTL_NI_WIFI_EQ_5G_BUFS
+#define RTL_NI_WIFI_EQ_BUFS		(RTL_NI_WIFI_EQ_5G_BUFS > RTL_NI_WIFI_EQ_2G_BUFS ? \
+					 RTL_NI_WIFI_EQ_5G_BUFS : RTL_NI_WIFI_EQ_2G_BUFS)
 #define RTL_NI_WIFI_EQ_CHUNK_BUFS	256U
 #define RTL_NI_WIFI_EQ_CHUNKS		DIV_ROUND_UP(RTL_NI_WIFI_EQ_BUFS, \
 						     RTL_NI_WIFI_EQ_CHUNK_BUFS)
@@ -300,6 +303,7 @@ struct rtl_ni_wifi_radio {
 	u16 bid_base;
 	bool pool_ready;
 	bool active;
+	DECLARE_BITMAP(reclaim_bm, RTL_NI_WIFI_EQ_BUFS);
 	const struct rtl9617c_ni_dma_reset_ops *reset_ops;
 	void *reset_ctx;
 };
@@ -349,6 +353,7 @@ struct rtl9617c_ni {
 	spinlock_t tx_lock;
 	spinlock_t rx_lock;
 	struct mutex lock;
+	struct mutex wifi_radio_lock;
 	struct mutex wifi_reset_lock;
 	unsigned int users;
 	bool engine_started;
@@ -464,7 +469,7 @@ bool rtl_ni_dma_ring_avail(const struct rtl_ni_dma_ring *ring,
 			   unsigned int needed);
 static inline bool rtl_ni_dma_ring_tso_avail(const struct rtl_ni_dma_ring *ring)
 {
-	return ring->tso_in_flight < RTL_NI_TSO_SLOTS;
+	return ring->tso_in_flight + RTL_NI_TSO_GUARD <= RTL_NI_TSO_SLOTS;
 }
 int rtl_ni_dma_prepare_skb(struct sk_buff *skb,
 			   const struct rtl9617c_ni_frame *frame,
@@ -510,6 +515,10 @@ int rtl_ni_qm_poll(struct rtl_ni_rxq *rxq, int budget);
 int rtl_ni_qm_wifi_radio_attach(struct rtl9617c_ni *ni, unsigned int slot,
 				struct rtl9617c_wifi_radio_info *info);
 void rtl_ni_qm_wifi_radio_detach(struct rtl9617c_ni *ni, unsigned int slot);
+unsigned int rtl_ni_qm_wifi_radio_reclaim_chains(struct rtl9617c_ni *ni,
+						 unsigned int slot,
+						 const u32 *heads,
+						 unsigned int count);
 int rtl_ni_qm_rss_apply(struct rtl9617c_ni *ni);
 int rtl_ni_qm_tx_deepq_apply(struct rtl9617c_ni *ni, bool enable);
 void rtl_ni_qm_register_ni(struct rtl9617c_ni *ni);

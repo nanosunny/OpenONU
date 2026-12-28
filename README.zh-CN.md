@@ -4,27 +4,42 @@
 
 # OpenONU
 
-**面向 Airoha AN7581/AN7583、Realtek RTL9617C（Taurus）、ZTE ZX279133/ZX279132 与 ZTE ZX279128 四大平台的新一代 OpenWrt 整合固件**
+**面向 Airoha AN7581/AN7583、Realtek RTL9617C（Taurus）、ZTE ZX279133/ZX279132、ZTE ZX279128 与 Broadcom BCM685xx 五大平台的新一代 OpenWrt 整合固件**
 
 [English](README.md) | **简体中文**
 
+[![官方网站](https://img.shields.io/badge/官方网站-openonu.github.io%2FOpenONU-394eff?style=flat-square&logo=githubpages&logoColor=white)](https://openonu.github.io/OpenONU/)
+[![姊妹项目](https://img.shields.io/badge/姊妹项目-◆%20OpenFIR%20高速传输引擎-00b8d4?style=flat-square&logo=github&logoColor=white)](https://github.com/openfir)
 [![Kernel](https://img.shields.io/badge/Kernel-Linux%207.4%20正式版-394eff?style=flat-square&logo=linux&logoColor=white)](target/linux/generic/kernel-7.4)
 [![Airoha](https://img.shields.io/badge/Airoha-AN7581%20%26%20AN7583%20(17%20机型)-1f2da0?style=flat-square)](target/linux/airoha)
 [![Realtek](https://img.shields.io/badge/Realtek-RTL9617C%20Taurus%20(10%20机型)-007f39?style=flat-square)](target/linux/rtl9617c)
 [![ZTE](https://img.shields.io/badge/ZTE-ZX279133%20%2F%20ZX279128%20(18%20机型)-0f6bd0?style=flat-square)](target/linux/zte)
+[![Broadcom](https://img.shields.io/badge/Broadcom-BCM685xx%20(TEWA--1108V)-c92a2a?style=flat-square)](target/linux/bcmbca)
 [![Release](https://img.shields.io/github/v/release/OpenONU/OpenONU?style=flat-square&color=394eff)](https://github.com/OpenONU/OpenONU/releases)
 [![License](https://img.shields.io/badge/License-GPL--2.0-404042?style=flat-square)](LICENSE)
 
 </div>
 
+> [!TIP]
+> ### ✨ OpenONU 官方姊妹项目重磅推荐 · ◆ [OpenFIR — 零依赖全平台高 BDP 混合高速文件/目录传输引擎 (`github.com/openfir`)](https://github.com/openfir)
+>
+> 同作者匠心打造的 **OpenONU 姊妹项目**！专为**千兆/万兆宽带、家庭 NAS 同步、跨运营商及高延迟高丢包跨网环境**打造的开源高速传输协议与全平台原生毛玻璃客户端套件：
+> - ⚡ **抗 QoS 双栈混合加速引擎**：单端口（`:443` / `:9900`）融合 **RFC 8446 TLS 1.3 + UDP GSO/GRO（`OF1`）** 硬件级吞吐加速；遭遇运营商 UDP 限速或断流时亚秒级自动无缝回退，稳跑满速。
+> - 🛡️ **零开销 Cauchy GF(256) RS 纠错 + Rabin CDC 去重**：无丢包链路 **0% 额外开销**，高丢包链路毫秒级突发恢复；内置 **1981 Rabin 多项式增量分块去重**、无打包整目录同步、断网崩溃续传与 **BLAKE2b-256 Merkle** 密码学完整性校验。
+> - 🎨 **六大平台零第三方 UI 依赖原生毛玻璃客户端**：纯 C11 Linux TUI（仅 `72 KiB`）、纯 C++20 Linux X11 高斯模糊 GUI（仅 `122 KiB`）、Windows Direct2D/DWM 亚克力、macOS AppKit、iOS SwiftUI 与 Android RenderEffect —— **告别 Electron / Qt / GTK 臃肿**。
+> - 💎 **100% Apache-2.0 洁净源码 · 零第三方 GitHub 依赖** —— 搭配 OpenONU 光猫软路由实现全屋与异地极速传输！
+>
+> 👉 **欢迎访问与点亮 Star**：[**https://github.com/openfir**](https://github.com/openfir) &nbsp; [![访问 OpenFIR](https://img.shields.io/badge/姊妹项目-◆%20OpenFIR%20v2.0%20极速传输引擎-00b8d4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/openfir) [![OpenFIR Stars](https://img.shields.io/github/stars/openfir/openfir?style=for-the-badge&color=8B5CF6&label=OpenFIR%20Stars)](https://github.com/openfir/openfir)
+
 ---
 
-**OpenONU** 是基于主线 OpenWrt 与最新 **Linux `7.4` 正式版**内核打造的高性能开源光猫与网关固件发行版，一站式支持**四大主流硬件平台**、共计 **45 款独立机型配置**：
+**OpenONU** 是基于主线 OpenWrt 与最新 **Linux `7.4` 正式版**内核打造的高性能开源光猫与网关固件发行版，一站式支持**五大主流硬件平台**、共计 **46 款独立机型配置**：
 
 1. **Airoha 达发 AN7581（四核）/ AN7583（双核）平台**（**17 款机型**，含新增 **VSOL V2902A-S**）：完整整合 `pbs05/ponwrt` XPON/GPON/EPON 协议栈、**原生 L2B 桥接与桥接 PPPoE 硬件加速**、**`luci-app-airoha-npu` v1.4.0**（NPU / FE / PPE / PLL 状态与超频）、**SkyHigh SPI-NAND 伪位反转修复**、**XG-PON 组播 GEM 硬件无感门控**（`multicast_gem_rx`）、华为 OLT O5 PLOAMd 抗退网加固、**AN7581/AN7583 USB 3.0 SerDes 修复**、安全 **1.4 GHz CPU `turbo-mode` 超频**（默认 `1.2 GHz`），并针对无无线旗舰机型实施有线专用裁剪与硬件加速优化。
 2. **Realtek 瑞昱 RTL9617C（Taurus，四核）平台**（**10 款** FIT `.itb` 机型）：深度融合 `lyq1996/rtl9617c-openwrt`（同步至 2026-12-25 最新非 ACE RX 默认路径与分通道间接寄存器锁）与 `crysister/rtl9617c-immortalwrt` 全部驱动与修复并升级至 **Linux `7.4` 正式版**；通过**方案 A 严格 U-Boot 内存窗口门禁**（全系 `.itb < 48 MiB`、解压内核 `< 16 MiB`），创新采用**外置分离式 CO-RE BTF（`vmlinux-btf`）**在不增加内核 `Image` 体积的前提下内置 **DAE `v2.1.3` + `luci-app-dae`**，并在同一 Release 附带 **`honk` `v0.1.0-beta.8` + `luci-app-honk`** `.apk` 一键安装包，同时保留双核 800 MHz Taroko MIPS 硬件包引擎（**PE0/PE1 硬件卸载 + Wi-Fi WFO**）、RTL8852CE/RTL8192XBE AP 固件 `0.27.112`、原生 ARM64 FXS、天翼 TYFZA1 FTTR FPGA/ASIC、首包 L7 DPI QoS v2、IPTV v2 与 Multi-WAN v2。
 3. **ZTE 中兴 ZX279133 / ZX279132（四核 ARM64）平台**（**17 款** PON 光猫机型，新增 **创维 SK-D847N** 与 **中兴 F7615TV3**）：完整移植 `fxfall/ZWRT` 的全部平台内核补丁与 17 款光猫设备树至 **Linux `7.4` 正式版**，涵盖原生 XG-PON / XGS-PON / GPON / 10G-EPON 协议栈与多 BOSA 自动校准、**NPPT NPU 全栈硬件卸载**、统一智能 SQM v5 + 32 MiB SE-DDR、零轮询 NPU L7 行为审计、专用 IPTV、**BTTL SEC/TRNG 24 算法硬件加解密 + kTLS**、`kmod-npu-tun` 64 帧批处理 XDP TUN 卸载、**MT7916 Wi-Fi 6 WOE 0-CPU 卸载**、**QCN9224 Wi-Fi 7（`ath12k`）** 与 **ZX279201 万兆伴随交换 / FTTR 下联 OLT**。
 4. **ZTE 中兴 ZX279128（双核 ARMv7 Cortex-A9）平台**（新增 **中兴 ZXHN Z500**）：移植自 `fxfall/ZWRT` 并升级至 **Linux `7.4` 正式版**，完整支持片上 PPE + 3 口千兆交换、MT7613BE（5 GHz）+ MT7603E（2.4 GHz）+ L2C-310 IO 读锁、FullCone NAT、原生 nftables TPROXY/Socket/TUN 内核模块及精简版 OpenONU LuCI（适配 8 MiB `openwrt` 分区）。
+5. **Broadcom 博通 BCM685xx（`BCM68560_B1`，双核 Brahma-B53 ARM64）平台**（新增 **天翼 TEWA-1108V 2.5G**）：100% 纯源码零闭源 Blob 深度整合 `crysister/bcm685xx-*` 全套五大仓库并升级至 **Linux `7.4` 正式版**，完整涵盖 **XRDP 4 口网卡**（2.5G `YT8821C`/`RTL8221B` 自动识别 + 3×1G EGPHY、32 MiB FPM DDR TX、双核 RSS RX）、**8 核 Runner GEN4 v41** 双栈 IPv4/IPv6 NATC + 512×256b TCAM + Fake-IP/QUIC 防护 + L7 DPI + DoS 盾 + Core 6 M2U、**10G PON**（GPON/XGPON/EPON/10G-EPON + `GN28L97B` BoB + OMCI/CTC OAM）、**CPU 超频（`500..1650 MHz`）与 Maestro AVS 调压**、**零闭源 `Si32192-FM1` FXS + SIP/H.248 语音**，并同 Release 源码构建发布 **U-Boot 2026.07**、**`bcm685xx-factory`**（固件内置 `/usr/sbin/bcm685xx-factory` + 独立 ARM64/x86_64 工具）与 **`bcm685xx-migration-tools`** 免拆机刷机迁移工具。
 
 全系 64 位平台全面升级 **DAE `v2.1.3` + 最新 `honk` `v0.1.0-beta.8`（内置 `doona` Web UI + Clash/Native API）** 与官方 **`luci-app-dae` / `luci-app-honk` / `luci-lib-daeuniverse`**，同时完整保留所有原生 **nftables TPROXY / Socket / NFQUEUE / TUN** 内核模块、**默认 `65536` 最大连接数**、**FullCone NAT**、**USB 3.0 UASP + 自动挂载（`fstab`）+ Samba 4 轻 NAS**、**WireGuard & Tailscale**，以及内置**首页 4 张 HiDPI 实时历史曲线图**的 **OpenONU** 毛玻璃 LuCI 主题。
 
@@ -34,11 +49,11 @@
 > [!CAUTION]
 > **刷机前务必备份原机光模块校准与身份分区**（如 `bosa`、`ri`、`factory`、`reservearea`、`parameter tags`、`wlan`、`usercfg` 或原厂校准分区）！
 > 丢失光模块校准数据将导致光口无法正常发光或无法在 OLT 注册上线。
-> **严禁跨平台/跨芯片/跨机型混刷固件或 U-Boot**：`Airoha AN7581`、`Airoha AN7583`、`Realtek RTL9617C`、`ZTE ZX279133/ZX279132` 与 `ZTE ZX279128` 底层架构完全不同，切勿混刷。
+> **严禁跨平台/跨芯片/跨机型混刷固件或 U-Boot**：`Airoha AN7581`、`Airoha AN7583`、`Realtek RTL9617C`、`ZTE ZX279133/ZX279132`、`ZTE ZX279128` 与 `Broadcom BCM685xx` 底层架构完全不同，切勿混刷。
 
 ---
 
-## 1. 四大平台支持机型与产物矩阵（共 45 款）
+## 1. 五大平台支持机型与产物矩阵（共 46 款）
 
 云端工作流统一基于 **Linux `7.4` 正式版**内核编译，并开启 `CONFIG_TARGET_PER_DEVICE_ROOTFS=y` 为每款机型生成互不污染的独立 rootfs。
 
@@ -128,14 +143,23 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **中兴 ZTE** | ZXHN Z500（HW V11） | `zte_zxhn-z500` | ZX279128S，128 MiB DDR3 / 128 MiB SPI-NAND | 3×GE（WAN + LAN1 + LAN2，片上 PPE） | MT7613BE（5 GHz）+ MT7603E（2.4 GHz，L2C IO 读锁） |
 
+### 1.5 平台五：Broadcom 博通 BCM685xx（`target/linux/bcmbca` · ARM64 双核 Brahma-B53 · 1 款 + U-Boot + 工具链）
+
+100% 纯源码、零闭源 Blob 完整移植 `crysister/bcm685xx-*` 全套五大仓库至 **Linux `7.4` 正式版**（输出 `*-squashfs-sysupgrade.itb` + 独立 XZ `initrd-1` 的 `*-initramfs-recovery.itb`，同 Release 源码构建发布 **U-Boot 2026.07**、**`bcm685xx-factory`** 与 **`bcm685xx-migration-tools`**）。
+
+| 品牌 | 机型 | 编译 Profile | SoC / 内存 / 闪存 | 接口规格 | 硬件卸载与配套工具 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **天翼 Tianyi** | TEWA-1108V（2.5G） | `tianyi_tewa_1108v` | BCM68560_B1（500–1650 MHz 超频 + Maestro AVS），512 MiB DDR3 / 256 MiB SLC NAND | 1×2.5G（`YT8821C`/`RTL8221B` 自动识别）+ 3×GE，10G PON（`GN28L97B`），Si32192 FXS | 8 核 Runner GEN4 v41（双栈 NATC / 512×256b TCAM / L7 DPI / DoS / M2U / RSS）、SIP/H.248、U-Boot 2026.07、`bcm685xx-factory`、`bcm685xx-migration-tools` |
+
 ---
 
 ## 2. 核心架构与更新亮点
 
-- **全系升级 Linux `7.4` 正式版内核**：Airoha、RTL9617C、ZTE ZX279133 与 ZTE ZX279128 四大平台统一至主线 Linux `7.4` 稳定正式版。
+- **全系升级 Linux `7.4` 正式版内核**：Airoha、RTL9617C、ZTE ZX279133、ZTE ZX279128 与 Broadcom BCM685xx 五大平台统一至主线 Linux `7.4` 稳定正式版。
+- **Broadcom BCM685xx（TEWA-1108V 2.5G）全套纯源码整合**：完整涵盖 `bcm6856_xrdp` 网卡（2.5G `YT8821C`/`RTL8221B` 自适应 + 3×1G + 32 MiB FPM DDR TX + 双核 RSS RX）、8 核 Runner GEN4 v41 双栈 NATC/TCAM/Fake-IP/QUIC 防护、10G PON（`bcm6856-omcid`）、`500..1650 MHz` CPU 超频与 Maestro AVS 调压、零闭源 `Si32192` FXS + SIP/H.248、全套 17 个 LuCI 硬件控制组件，并同步源码构建 U-Boot 2026.07、`bcm685xx-factory`（固件内置 `/usr/sbin/bcm685xx-factory` + 独立 ARM64/x86_64）与 `bcm685xx-migration-tools` 免拆机工具。
 - **Airoha 原生 L2B 桥接与桥接 PPPoE 硬件卸载（`999-06`）+ `luci-app-airoha-npu` v1.4.0**：在 AN7581 与 AN7583 上同步支持 VLAN-aware 桥接（`pon0:t <-> lanX:t`）、VLAN 子口桥接（`pon0.VID <-> lanX`）与 DSA 口（`lan2..4`）原生 `L2B` PPE 硬件加速，并在 `FLOW_BLOCK_BIND` 自动拉起 NPU；同时内置 `luci-app-airoha-npu` v1.4.0（含 `/dev/mem` 与 BusyBox `devmem`）查看 NPU/FE/PPE/PLL 实时状态。
 - **USB 3.0 与自动挂载全面修复**：修复 AN7581（`an7581.dtsi` + `220-07` SerDes 复用保护）与 AN7583（`an7583.dtsi` + `607-02` USB3 SerDes 切换）USB 3.0 枚举问题，并在全平台 `fstab` 默认开启 `anon_mount=1` / `auto_mount=1` / `auto_swap=1` 实现插盘即自动挂载。
-- **DAE `v2.1.3` + Honk `v0.1.0-beta.8` 全平台 eBPF 生态**：Airoha 与 ZTE 内置 `dae` + `honk`（内置 `doona` Web UI `:9527` + Clash/Native API）及 `luci-app-dae` / `luci-app-honk`；RTL9617C 内置 `dae` + `vmlinux-btf` + `luci-app-dae` 并在 Release 提供 `honk` + `luci-app-honk` `.apk` 一键包；全平台完整保留原生 nftables TPROXY / Socket / NFQUEUE / TUN 内核模块。
+- **DAE `v2.1.3` + Honk `v0.1.0-beta.8` 全平台 eBPF 生态**：Airoha、ZTE 与 Broadcom BCM685xx 内置 `dae` + `honk`（内置 `doona` Web UI `:9527` + Clash/Native API）及 `luci-app-dae` / `luci-app-honk`；RTL9617C 内置 `dae` + `vmlinux-btf` + `luci-app-dae` 并在 Release 提供 `honk` + `luci-app-honk` `.apk` 一键包；全平台完整保留原生 nftables TPROXY / Socket / NFQUEUE / TUN 内核模块。
 - **OpenONU 定制主题与实时 4 曲线遥测看板**：默认最大连接数 `65536`，首页 4 张 HiDPI 实时历史曲线（实时网速 RX/TX、CPU 温度、CPU 频率、内存占用），零闪存损耗内存环形缓冲。
 
 ---
@@ -145,6 +169,10 @@
 - **Airoha AN7581 / AN7583**：核对 `SHA256SUMS.txt` 后刷入对应 `*-squashfs-sysupgrade.itb`；**VSOL V2902A-S** 首次通过 U-Boot TFTP 刷入 `tcboot.bin` / `tclinux.bin`（后续使用 `*-squashfs-sysupgrade.bin`）。
 - **Realtek RTL9617C**：从 ImmortalWrt（`opkg`）跨系统刷入 OpenONU（`apk`）时务必执行 `sysupgrade -n` 不保留配置；U-Boot Web 恢复（`http://192.168.0.1`）请务必接千兆 LAN 口。如需启用 `honk`，在路由器执行 `apk add --allow-untrusted honk-*.apk luci-app-honk-*.apk` 即可（所有内核/BTF/规则库依赖均已内置）。
 - **ZTE ZX279133 / ZX279132 & ZX279128**：刷前务必备份 `parameter tags`、`wlan` 与 `usercfg`；`zte_g7615` 需先刷 Syzygy 双 UBI U-Boot；`zte_zxhn-z500` 首次通过 U-Boot TFTP 引导 `*-initramfs.uImage` 后再执行 `sysupgrade -n`。
+- **Broadcom BCM685xx（天翼 TEWA-1108V 2.5G）免拆机迁移**：
+  1. 原厂系统下先运行 `./bcm685xx-factory-aarch64-static backup -o /tmp/factory.bin` 并下载到电脑妥善保存（包含 MAC、SN 与 `GN28L97B` 光校准数据）。
+  2. 运行 `./bcm685xx-migration-tools-aarch64-static`（浏览器打开 `:3333` 向导）备份原机分区并免拆机刷入 `openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin`。
+  3. 重启进入 U-Boot Web 恢复界面（`http://192.168.1.1`），先上传 `factory.bin`，再刷入 `openonu-*-tianyi_tewa_1108v-squashfs-sysupgrade.itb`（从 ImmortalWrt `opkg` 迁移至 OpenONU `apk` 请使用 `sysupgrade -n`）。
 - **DAE & Honk 使用说明**：在 LuCI「服务 → dae」或「服务 → honk」直接管理配置与日志（`honk` 内置 `doona` 面板地址 `http://<路由器IP>:9527/`）；两者共用 `dae0`/`daens` 不可同时运行，LuCI 切换时会自动互斥停止另一项。
 
 ---
@@ -155,6 +183,7 @@
 - **Realtek RTL9617C（10 机型 + `honk` `.apk`）**：[`.github/workflows/build-rtl9617c.yml`](.github/workflows/build-rtl9617c.yml)
 - **ZTE ZX279133 / ZX279132（17 机型）**：[`.github/workflows/build-zte.yml`](.github/workflows/build-zte.yml)
 - **ZTE ZX279128（ZXHN Z500，ARMv7）**：[`.github/workflows/build-zx279128.yml`](.github/workflows/build-zx279128.yml)
+- **Broadcom BCM685xx（TEWA-1108V + U-Boot + 工具链）**：[`.github/workflows/build-bcm685xx.yml`](.github/workflows/build-bcm685xx.yml)
 
 ---
 
@@ -164,5 +193,6 @@
 - **Airoha AN7581 / AN7583**：[`pbs05/ponwrt`](https://github.com/pbs05/ponwrt)、[`Li-tian-suo/ponwrt-hg5380a`](https://github.com/Li-tian-suo/ponwrt-hg5380a)、[`Enceka/luci-app-airoha-npu`](https://github.com/Enceka/luci-app-airoha-npu) 及 OpenWrt PR `#24847`。
 - **Realtek RTL9617C（Taurus）**：[`lyq1996/rtl9617c-openwrt`](https://github.com/lyq1996/rtl9617c-openwrt)、[`crysister/rtl9617c-immortalwrt`](https://github.com/crysister/rtl9617c-immortalwrt)、[`crysister/rtl9617c-packages`](https://github.com/crysister/rtl9617c-packages)、[`crysister/rtl9617c-toys`](https://github.com/crysister/rtl9617c-toys) 及 [`LazuliKao/openwrt-fttr`](https://github.com/LazuliKao/openwrt-fttr)。
 - **ZTE ZX279133 / ZX279132 / ZX279128**：[`fxfall/ZWRT`](https://github.com/fxfall/ZWRT)。
+- **Broadcom BCM685xx**：[`crysister/bcm685xx-immortalwrt`](https://github.com/crysister/bcm685xx-immortalwrt)、[`crysister/bcm685xx-packages`](https://github.com/crysister/bcm685xx-packages)、[`crysister/bcm685xx-uboot`](https://github.com/crysister/bcm685xx-uboot)、[`crysister/bcm685xx-factory`](https://github.com/crysister/bcm685xx-factory) 及 [`crysister/bcm685xx-migration-tools`](https://github.com/crysister/bcm685xx-migration-tools)。
 - **eBPF 透明流量栈**：[`daeuniverse/dae`](https://github.com/daeuniverse/dae)、[`daeuniverse/honk`](https://github.com/daeuniverse/honk) 与 [`daeuniverse/openwrt-packages`](https://github.com/daeuniverse/openwrt-packages)。
 - 本仓库遵循 **GPL-2.0** 开源协议发布（LuCI 组件遵循 **Apache-2.0** / **GPL-3.0** 协议），详见 [`LICENSE`](LICENSE)。

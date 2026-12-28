@@ -4,27 +4,41 @@
 
 # OpenONU
 
-**Modern OpenWrt-Based Optical Network Unit (ONU) Firmware for Airoha AN7581/AN7583, Realtek RTL9617C (Taurus), ZTE ZX279133/ZX279132 & ZTE ZX279128 Platforms**
+**Modern OpenWrt-Based Optical Network Unit (ONU) Firmware for Airoha AN7581/AN7583, Realtek RTL9617C (Taurus), ZTE ZX279133/ZX279132, ZTE ZX279128 & Broadcom BCM685xx Platforms**
 
 **English** | [简体中文](README.zh-CN.md)
 
+[![Website](https://img.shields.io/badge/Website-openonu.github.io%2FOpenONU-394eff?style=flat-square&logo=githubpages&logoColor=white)](https://openonu.github.io/OpenONU/)
+[![Sister Project](https://img.shields.io/badge/Sister%20Project-◆%20OpenFIR%20Fast%20Transfer-00b8d4?style=flat-square&logo=github&logoColor=white)](https://github.com/openfir)
 [![Kernel](https://img.shields.io/badge/Kernel-Linux%207.4%20Final-394eff?style=flat-square&logo=linux&logoColor=white)](target/linux/generic/kernel-7.4)
 [![Airoha](https://img.shields.io/badge/Airoha-AN7581%20%26%20AN7583%20(17%20Profiles)-1f2da0?style=flat-square)](target/linux/airoha)
 [![Realtek](https://img.shields.io/badge/Realtek-RTL9617C%20Taurus%20(10%20Profiles)-007f39?style=flat-square)](target/linux/rtl9617c)
 [![ZTE](https://img.shields.io/badge/ZTE-ZX279133%20%2F%20ZX279128%20(18%20Profiles)-0f6bd0?style=flat-square)](target/linux/zte)
+[![Broadcom](https://img.shields.io/badge/Broadcom-BCM685xx%20(TEWA--1108V)-c92a2a?style=flat-square)](target/linux/bcmbca)
 [![Release](https://img.shields.io/github/v/release/OpenONU/OpenONU?style=flat-square&color=394eff)](https://github.com/OpenONU/OpenONU/releases)
 [![License](https://img.shields.io/badge/License-GPL--2.0-404042?style=flat-square)](LICENSE)
 
 </div>
 
+> [!TIP]
+> ### ✨ Official Sister Project · ◆ [OpenFIR — Zero-Dependency High-BDP Hybrid File & Directory Transfer Engine (`github.com/openfir`)](https://github.com/openfir)
+>
+> Built by the same author as **OpenONU's sister project** — an enterprise-grade, clean-room **Apache-2.0** high-speed file & directory transfer protocol and all-platform native frosted-glass client suite engineered for gigabit/10G broadband, NAS sync, and cross-border high-latency links:
+> - **Hybrid Anti-QoS Wire Engine**: Single-port **RFC 8446 TLS 1.3 + UDP GSO/GRO (`OF1`)** dual-stack acceleration with sub-second automatic failover when ISPs throttle or blackhole UDP.
+> - **0%-Overhead Cauchy GF(256) RS FEC + Rabin CDC**: Strictly 0% parity overhead on clean links, instant burst-loss recovery on lossy links, shift-resistant **1981 Rabin polynomial deduplication**, tarless directory sync, crash-resume, and **BLAKE2b-256 Merkle** verification.
+> - **6 Ultra-Lean Native Frosted-Glass Clients (0 Third-Party UI Deps)**: Pure C11 Linux TUI (`72 KiB`), Pure C++20 Linux X11 Gaussian-Blur GUI (`122 KiB`), Windows Direct2D/DWM Acrylic, macOS AppKit, iOS SwiftUI, and Android RenderEffect — **no Electron, Qt, GTK, or bloat**.
+>
+> 👉 **Explore & Star OpenFIR**: [**https://github.com/openfir**](https://github.com/openfir) &nbsp; [![Explore OpenFIR](https://img.shields.io/badge/Sister%20Project-◆%20OpenFIR%20v2.0%20High--Speed%20Transfer-00b8d4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/openfir) [![OpenFIR Stars](https://img.shields.io/github/stars/openfir/openfir?style=for-the-badge&color=8B5CF6&label=OpenFIR%20Stars)](https://github.com/openfir/openfir)
+
 ---
 
-**OpenONU** is a unified, production-grade OpenWrt firmware distribution powered by **Linux `7.4` Final** supporting **four major PON optical gateway & router SoC targets** — **45 device profiles** in total:
+**OpenONU** is a unified, production-grade OpenWrt firmware distribution powered by **Linux `7.4` Final** supporting **five major PON optical gateway & router SoC targets** — **46 device profiles** in total:
 
 1. **Airoha AN7581 (quad-core) & AN7583 (dual-core)** — **17 profiles** (16 UBI FIT `.itb` + **VSOL V2902A-S** stock-compatible `tcboot.bin`/`tclinux.bin`/`sysupgrade.bin`/`uImage.itb`) integrating the `pbs05/ponwrt` XPON/GPON/EPON stack, **Native L2B Bridge & Bridged PPPoE PPE Hardware Offload**, **`luci-app-airoha-npu` v1.4.0** (NPU / FE / PPE / PLL), SkyHigh SPI-NAND premature-ready bitflip workaround, hitless XG-PON multicast GEM hardware gate (`multicast_gem_rx`), Huawei OLT O5 PLOAMd hardening, fixed USB 3.0 SerDes initialization, safe **1.4 GHz CPU `turbo-mode` scaling** (default `1.2 GHz`), and wired-only NPU/crypto tailoring.
 2. **Realtek RTL9617C (Taurus, quad-core)** — **10 FIT `.itb` profiles** combining all clean-room drivers, board trees, and 2026-12-25 fixes from `lyq1996/rtl9617c-openwrt` and `crysister/rtl9617c-immortalwrt` on **Linux `7.4` Final**, strictly compliant with RTL9617C U-Boot memory windows (`< 48 MiB` `.itb`, `< 16 MiB` kernel `Image`), now with **DAE `v2.1.3` + `luci-app-dae` + detached CO-RE BTF (`vmlinux-btf`)** baked into every `.itb` plus **`honk` `v0.1.0-beta.8` + `luci-app-honk`** `.apk` packages attached directly to the Release, alongside dual-core 800 MHz Taroko MIPS Packet Engines (**PE0/PE1 hardware offload + Wi-Fi WFO**), non-ACE RX default & per-channel indirect register locks, RTL8852CE/RTL8192XBE AP firmware `0.27.112`, Native ARM64 FXS, Tianyi TYFZA1 FTTR FPGA/ASIC support, first-packet L7 DPI QoS v2, IPTV v2, and Multi-WAN v2.
 3. **ZTE ZX279133 / ZX279132 (quad-core ARM64)** — **17 PON ONU profiles** (including **Skyworth SK-D847N** and **ZTE ZXHN F7615TV3**) ported from `fxfall/ZWRT` to **Linux `7.4` Final**, featuring native XG-PON/XGS-PON/GPON/10G-EPON (`zte-pond` + multi-BOSA auto-calibration), **NPPT NPU** full-stack L2/L3/PPPoE/NAT44/NAT66/WireGuard/IPsec/GRE/VXLAN hardware offload, Unified Smart SQM v5 + 32 MiB SE-DDR, Zero-polling NPU L7 Audit, Dedicated IPTV, **BTTL SEC/TRNG** 24-algorithm hardware crypto + kTLS, `kmod-npu-tun` 64-frame batched XDP TUN offload, **MT7916 Wi-Fi 6 WOE 0-CPU offload**, **QCN9224 Wi-Fi 7 (`ath12k`)**, and **ZX279201 10GBASE-R / FTTR OLT** support.
 4. **ZTE ZX279128 (dual-core ARMv7 Cortex-A9)** — **ZTE ZXHN Z500** (`zte_zxhn-z500`) ported from `fxfall/ZWRT` to **Linux `7.4` Final**, featuring on-SoC PPE + 3×GE switch, MT7613BE (5 GHz) + MT7603E (2.4 GHz) with L2C-310 IO read lock, FullCone NAT, native nftables TPROXY/Socket/TUN kmods, and lean OpenONU LuCI fitting the 8 MiB `openwrt` SquashFS slot.
+5. **Broadcom BCM685xx (`BCM68560_B1`, dual-core Brahma-B53 ARM64)** — **Tianyi TEWA-1108V 2.5G** (`tianyi_tewa_1108v`) ported from all five pure-source `crysister/bcm685xx-*` repos to **Linux `7.4` Final**, featuring 100% zero-blob **XRDP 4-port Ethernet** (2.5G `YT8821C`/`RTL8221B` auto-detect + 3×1G EGPHY, 32 MiB FPM DDR TX, dual-CPU RSS RX), **8-Core Runner GEN4 v41** dual-stack IPv4/IPv6 NATC + 512×256b TCAM + Fake-IP/QUIC guard + L7 DPI + DoS shield + M2U, **10G PON** (`GPON`/`XGPON`/`EPON`/`10G-EPON` + `GN28L97B` BoB + OMCI/CTC OAM), **CPU OC (`500..1650 MHz`) & Maestro AVS**, **zero-blob Si32192-FM1 FXS + SIP/H.248**, plus source-built **U-Boot 2026.07**, **`bcm685xx-factory`** (pre-installed in rootfs + standalone ARM64/x86_64), and **`bcm685xx-migration-tools`** solderless installer.
 
 All 64-bit platforms feature **DAE `v2.1.3`** and **`daeuniverse/honk` `v0.1.0-beta.8`** (with embedded `doona` Web UI + Clash/Native API) managed via official **`luci-app-dae` / `luci-app-honk` / `luci-lib-daeuniverse`**, full native **nftables TPROXY / Socket / NFQUEUE / TUN** kernel modules, **default `65536` max conntrack**, **FullCone NAT** (with `NF_CONNTRACK_CHAIN_EVENTS`), **USB 3.0 UASP + universal auto-mount (`fstab`) + Samba 4 NAS**, **WireGuard & Tailscale**, and the **OpenONU** frosted-glass LuCI theme with a **live 4-chart homepage telemetry dashboard**.
 
@@ -34,11 +48,11 @@ All 64-bit platforms feature **DAE `v2.1.3`** and **`daeuniverse/honk` `v0.1.0-b
 > [!CAUTION]
 > **Always back up your original optical calibration & board identity partitions** (`bosa`, `ri`, `factory`, `reservearea`, `parameter tags`, `wlan`, `usercfg`, or vendor calibration partitions) before flashing!
 > Losing optical calibration data will prevent the optical transceiver from registering or functioning properly.
-> **Never cross-flash firmware or U-Boot across SoCs or board variants**: `Airoha AN7581`, `Airoha AN7583`, `Realtek RTL9617C`, `ZTE ZX279133/ZX279132`, and `ZTE ZX279128` images are strictly incompatible, and individual board profiles enforce `SUPPORTED_DEVICES` verification.
+> **Never cross-flash firmware or U-Boot across SoCs or board variants**: `Airoha AN7581`, `Airoha AN7583`, `Realtek RTL9617C`, `ZTE ZX279133/ZX279132`, `ZTE ZX279128`, and `Broadcom BCM685xx` images are strictly incompatible, and individual board profiles enforce `SUPPORTED_DEVICES` verification.
 
 ---
 
-## 1. Quad-Target Device & Firmware Matrix (45 Profiles)
+## 1. Five-Target Device & Firmware Matrix (46 Profiles)
 
 All automated cloud workflows build **Linux `7.4` Final** firmware with isolated per-device root filesystems (`CONFIG_TARGET_PER_DEVICE_ROOTFS=y`) so wired, Wi-Fi 6/7, FXS, and FTTR devices only receive packages matching their hardware.
 
@@ -133,6 +147,14 @@ Ported from `fxfall/ZWRT` to **Linux `7.4` Final** (`kernel2` + 8 MiB `openwrt` 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ZTE** | ZXHN Z500 (HW V11) | `zte_zxhn-z500` | ZX279128S, 128 MiB DDR3 / 128 MiB SPI-NAND | 3×GE (WAN + LAN1 + LAN2, on-SoC PPE) | MT7613BE (5 GHz) + MT7603E (2.4 GHz, L2C IO lock) |
 
+### 1.5 Platform E: Broadcom BCM685xx (`target/linux/bcmbca` · ARM64 Dual Brahma-B53 · 1 Profile + U-Boot + Tools)
+
+100% pure-source, zero-binary-blob port of all five `crysister/bcm685xx-*` repositories to **Linux `7.4` Final** (`*-squashfs-sysupgrade.itb` + `*-initramfs-recovery.itb` with separate XZ `initrd-1`, plus source-built **U-Boot 2026.07**, **`bcm685xx-factory`**, and **`bcm685xx-migration-tools`**).
+
+| Vendor | Model | Profile | SoC / Memory / Flash | Interfaces | Hardware Offload & Companion Tools |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Tianyi** | TEWA-1108V (2.5G) | `tianyi_tewa_1108v` | BCM68560_B1 (500–1650 MHz OC + Maestro AVS), 512 MiB DDR3 / 256 MiB SLC NAND | 1×2.5G (`YT8821C`/`RTL8221B` auto-detect) + 3×GE, 10G PON (`GN28L97B`), Si32192 FXS | 8-Core Runner GEN4 v41 (NATC IPv4/IPv6, 512×256b TCAM, L7 DPI, DoS, M2U, RSS), SIP/H.248, U-Boot 2026.07, `bcm685xx-factory`, `bcm685xx-migration-tools` |
+
 ---
 
 ## 2. Core Architecture & Patch Inventory
@@ -161,9 +183,14 @@ Ported from `fxfall/ZWRT` to **Linux `7.4` Final** (`kernel2` + 8 MiB `openwrt` 
 - **ZX279133 / ZX279132 (17 Profiles)**: 90 platform patches on Linux `7.4` Final, native XG-PON/XGS-PON/GPON/10G-EPON (`zte-pond` + multi-BOSA auto-calibration), **NPPT NPU** full-stack hardware offload, Smart SQM v5 + 32 MiB SE-DDR, Zero-polling NPU L7 Audit, Dedicated IPTV, **BTTL SEC/TRNG** 24-algorithm crypto + kTLS, `kmod-npu-tun` XDP TUN offload, **MT7916 Wi-Fi 6 WOE 0-CPU offload** (now including `skyworth_sk-d847n` & `zte_f7615tv3`), **QCN9224 Wi-Fi 7 (`ath12k`)**, **ZX279201 10GBASE-R / FTTR OLT**, and `CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y` for FullCone NAT.
 - **ZX279128 (ZXHN Z500)**: 15 hardware patches + `spi-zx.c` + L2C-310 IO read lock (including serialized `mt76` MMIO reads) + atomic `kernel2`/`openwrt`/`vendor_header` fail-safe `sysupgrade.bin`.
 
-### 2.4 Shared Cross-Platform Features (45 Profiles)
+### 2.4 Broadcom BCM685xx Linux `7.4` Final Stack (`target/linux/bcmbca/` & `bcm685xx` Feed)
+- **Zero-Blob Kernel & PHY Enablement (`files-7.4/`, `patches-7.4/`)**: `bcm6856_xrdp` 4-port Ethernet (2.5G `YT8821C`/`RTL8221B` C22/C45 auto-detection + 3×1G EGPHY, 32 MiB FPM DDR TX, dual-queue RSS RX `GIC_SPI 128/129`), HSSPI CS7 `brcm,no-clk-gate`, YT8821C/RTL8221B 2.5G multi-rate aneg & NULL-priv fixes, and `79_ubi_rootfs_data` (`vol_id >= 25` preserving stock dual-boot volumes `0..18`).
+- **Full BCM685xx Package Suite (17 Packages, Linux 7.4 Ported)**: `kmod-bcm6856-sys` + `luci-app-bcm685xx-oc` (`500..1650 MHz` OC + Maestro AVS + 3-stage thermal guard + Dying Gasp), `bcm6856-rnr-offload` + `luci-app-bcm6856-rnr` (8-core Runner GEN4 v41 microcode, dual-stack NATC, 512×256b TCAM, Fake-IP/QUIC guard), `bcm6856-pon` + `luci-app-bcm6856-pon` (10G PON + `GN28L97B` BoB + `bcm6856-omcid`), `bcm6856-fxs` + `fxs-sipd` + `fxs-h248d` + `luci-app-bcm6856-fxs`, Smart Hardware QoS + L7 DPI + Audit, Multi-WAN + 1D-TCN, IPTV + Core 6 M2U, PON L2 Bridge Assistant, Client Stats, SoC/BOSA Temperature Row, and `bcm685xx-fault-logd`.
+- **Pure-Source Companion Toolchain (`scripts/build-bcm685xx-companions.sh`)**: Automatically compiles and verifies **U-Boot 2026.07** (`tewa_1108v_defconfig`), **`bcm685xx-factory`** (ARM64 static baked into `/usr/sbin/bcm685xx-factory` + standalone ARM64/x86_64), and **`bcm685xx-migration-tools`** (solderless Web Wizard `:3333` & CLI installer).
+
+### 2.5 Shared Cross-Platform Features (46 Profiles)
 - **DAE `v2.1.3` + Honk `v0.1.0-beta.8` eBPF Ecosystem** *(all 64-bit targets)*:
-  - Pre-installed **`dae` v2.1.3** + **`luci-app-dae`** + **`luci-lib-daeuniverse`** across Airoha, RTL9617C, and ZTE ZX279133, plus **`honk` v0.1.0-beta.8** (with embedded `doona` Web UI at `:9527`, Clash API, Native API, and NFQUEUE UDP staging) + **`luci-app-honk`** pre-installed on Airoha & ZTE and attached as 1-click `.apk` packages for RTL9617C.
+  - Pre-installed **`dae` v2.1.3** + **`luci-app-dae`** + **`luci-lib-daeuniverse`** across Airoha, RTL9617C, ZTE ZX279133, and Broadcom BCM685xx, plus **`honk` v0.1.0-beta.8** (with embedded `doona` Web UI at `:9527`, Clash API, Native API, and NFQUEUE UDP staging) + **`luci-app-honk`** pre-installed on Airoha, ZTE, and Broadcom BCM685xx (and attached as 1-click `.apk` packages for RTL9617C).
   - All native **nftables TPROXY (`kmod-nft-tproxy`, `kmod-nf-tproxy`), Socket (`kmod-nft-socket`), NFQUEUE (`kmod-nft-queue`, `kmod-nfnetlink-queue`), and TUN (`kmod-tun` / `kmod-npu-tun`)** kernel modules are preserved across every platform.
 - **OpenONU Frosted-Glass Web UI (`luci-theme-openonu`) + Live 4-Chart Homepage Telemetry**:
   - Default theme on first boot (Simplified Chinese + HTTPS), 4 HiDPI smooth spline history charts (Real-Time Network Speed RX/TX, CPU Temperature, CPU Frequency, Memory Usage) + active conntrack bar backed by a zero-flash-wear 4-minute RAM ring buffer.
@@ -189,7 +216,12 @@ Ported from `fxfall/ZWRT` to **Linux `7.4` Final** (`kernel2` + 8 MiB `openwrt` 
 - **ZX279133 / ZX279132**: Back up `parameter tags`, `wlan`, `usercfg`. `zte_g7615` requires Syzygy dual-UBI U-Boot; `zte_f7615mv3` is Stage-1 initramfs-only.
 - **ZX279128 (`zte_zxhn-z500`)**: Boot `*-initramfs.uImage` via U-Boot TFTP (`0x42800040`) first, then run `sysupgrade -n openonu-*-zx279128-generic-zte_zxhn-z500-squashfs-sysupgrade.bin`.
 
-### 3.4 DAE, Honk, USB Auto-Mount, Samba 4, WireGuard & Tailscale
+### 3.4 Broadcom BCM685xx (Tianyi TEWA-1108V 2.5G) Solderless Migration & Installation
+1. On stock Broadcom firmware, back up your 64 KiB `factory.bin` (`./bcm685xx-factory-aarch64-static backup -o /tmp/factory.bin`) and save it safely on your PC (preserves MACs, SN, and `GN28L97B` optical calibration).
+2. Run `./bcm685xx-migration-tools-aarch64-static` (Web Wizard on `:3333`) to back up `loader` / `image` / stock UBI volumes and flash `openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin` solderlessly.
+3. Reboot into U-Boot Web Recovery (`http://192.168.1.1`), upload `factory.bin`, then flash `openonu-*-tianyi_tewa_1108v-squashfs-sysupgrade.itb`. Subsequent upgrades use LuCI / `sysupgrade` (use `sysupgrade -n` when migrating from ImmortalWrt `opkg` to OpenONU `apk`).
+
+### 3.5 DAE, Honk, USB Auto-Mount, Samba 4, WireGuard & Tailscale
 - **DAE / Honk**: Configure directly in LuCI under **Services → dae** or **Services → honk** (Honk's embedded `doona` UI listens on `http://<router-ip>:9527/`). Note that `dae` and `honk` share the `dae0`/`daens` datapath and cannot run simultaneously (LuCI automatically stops the other when switching).
 - **USB 3.0 Auto-Mount & Samba 4**: Plugged USB drives auto-mount under `/mnt/sd*` automatically; run `smbpasswd -a root` and configure shares in **Services → Network Shares**.
 
@@ -202,6 +234,7 @@ Ported from `fxfall/ZWRT` to **Linux `7.4` Final** (`kernel2` + 8 MiB `openwrt` 
 - **Realtek RTL9617C Fleet (10 profiles + `honk` `.apk`)**: [`.github/workflows/build-rtl9617c.yml`](.github/workflows/build-rtl9617c.yml)
 - **ZTE ZX279133 / ZX279132 Fleet (17 profiles)**: [`.github/workflows/build-zte.yml`](.github/workflows/build-zte.yml)
 - **ZTE ZX279128 (ZXHN Z500, ARMv7)**: [`.github/workflows/build-zx279128.yml`](.github/workflows/build-zx279128.yml)
+- **Broadcom BCM685xx (TEWA-1108V + U-Boot + Tools)**: [`.github/workflows/build-bcm685xx.yml`](.github/workflows/build-bcm685xx.yml)
 
 ---
 
@@ -211,5 +244,6 @@ Ported from `fxfall/ZWRT` to **Linux `7.4` Final** (`kernel2` + 8 MiB `openwrt` 
 - **Airoha AN7581 / AN7583**: [`pbs05/ponwrt`](https://github.com/pbs05/ponwrt), [`Li-tian-suo/ponwrt-hg5380a`](https://github.com/Li-tian-suo/ponwrt-hg5380a), [`Enceka/luci-app-airoha-npu`](https://github.com/Enceka/luci-app-airoha-npu), and OpenWrt PR `#24847`.
 - **Realtek RTL9617C (Taurus)**: [`lyq1996/rtl9617c-openwrt`](https://github.com/lyq1996/rtl9617c-openwrt), [`crysister/rtl9617c-immortalwrt`](https://github.com/crysister/rtl9617c-immortalwrt), [`crysister/rtl9617c-packages`](https://github.com/crysister/rtl9617c-packages), [`crysister/rtl9617c-toys`](https://github.com/crysister/rtl9617c-toys), and [`LazuliKao/openwrt-fttr`](https://github.com/LazuliKao/openwrt-fttr).
 - **ZTE ZX279133 / ZX279132 / ZX279128**: [`fxfall/ZWRT`](https://github.com/fxfall/ZWRT).
+- **Broadcom BCM685xx**: [`crysister/bcm685xx-immortalwrt`](https://github.com/crysister/bcm685xx-immortalwrt), [`crysister/bcm685xx-packages`](https://github.com/crysister/bcm685xx-packages), [`crysister/bcm685xx-uboot`](https://github.com/crysister/bcm685xx-uboot), [`crysister/bcm685xx-factory`](https://github.com/crysister/bcm685xx-factory), and [`crysister/bcm685xx-migration-tools`](https://github.com/crysister/bcm685xx-migration-tools).
 - **eBPF Proxy Stack**: [`daeuniverse/dae`](https://github.com/daeuniverse/dae), [`daeuniverse/honk`](https://github.com/daeuniverse/honk), and [`daeuniverse/openwrt-packages`](https://github.com/daeuniverse/openwrt-packages).
 - Licensed under **GPL-2.0** (with LuCI components under **Apache-2.0** / **GPL-3.0**). See [`LICENSE`](LICENSE) for details.

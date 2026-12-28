@@ -2807,6 +2807,7 @@ int zte_load_uci_cfg(const char *pon_cfg_path, const char *legacy_zte_cfg_path,
 	out->enh_sec_enable = true;
 	out->enh_row_mode = ZTE_ENH_ROW_AUTO;
 	out->enh_psk_src = ZTE_PSK_SN_SN;
+	out->huawei_ont_image_mode = 1U;
 	out->ctc_oui[0] = 0x11;
 	out->ctc_oui[1] = 0x11;
 	out->ctc_oui[2] = 0x11;

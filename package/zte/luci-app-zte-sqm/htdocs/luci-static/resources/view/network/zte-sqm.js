@@ -9,6 +9,22 @@
 'require form';
 'require network';
 'require tools.widgets as widgets';
+'require zte-sqm.common as sqmCommon';
+'require zte-sqm.wizard as sqmWizard';
+'require zte-sqm.audit as sqmAudit';
+'require zte-sqm.drill as sqmDrill';
+'require zte-sqm.device as sqmDevice';
+
+var QUEUE_META = sqmCommon.QUEUE_META;
+var WEIGHT_PRESETS = sqmCommon.WEIGHT_PRESETS;
+var matchWeightPreset = sqmCommon.matchWeightPreset;
+var fmtBytes = sqmCommon.fmtBytes;
+var fmtKbps = sqmCommon.fmtKbps;
+var fmtLiveRateKbps = sqmCommon.fmtLiveRateKbps;
+var fmtCompactNum = sqmCommon.fmtCompactNum;
+var localTodayYmd = sqmCommon.localTodayYmd;
+var describeOafDb = sqmCommon.describeOafDb;
+var fmtClock = sqmCommon.fmtClock;
 
 var CUSTOM_OAF_PATH = '/etc/sqm-npu/custom_oaf.cfg';
 var OAF_DB_PATH = '/etc/sqm-npu/oaf.db';
@@ -139,16 +155,6 @@ var callUciCommit = rpc.declare({
 	reject: true
 });
 
-var QUEUE_META = [
-	{ q: 0, name: 'Q0 · 控制与实时通话', short: '控制/通话', color: '#ef4444' },
-	{ q: 1, name: 'Q1 · 游戏对战与会议', short: '游戏/会议', color: '#f97316' },
-	{ q: 2, name: 'Q2 · 即时社交通讯',   short: '社交通讯', color: '#eab308' },
-	{ q: 3, name: 'Q3 · 直播与优先网页', short: '直播/网页', color: '#10b981' },
-	{ q: 4, name: 'Q4 · 影音流媒与常规', short: '影音流媒', color: '#06b6d4' },
-	{ q: 5, name: 'Q5 · 长视频缓冲流',   short: '视频缓冲', color: '#3b82f6' },
-	{ q: 6, name: 'Q6 · 云盘与高速下载', short: '高速下载', color: '#6366f1' },
-	{ q: 7, name: 'Q7 · BT/P2P 后台让路', short: 'P2P后台', color: '#94a3b8' }
-];
 
 var PIE_PALETTE = [
 	'#2563eb', '#f97316', '#10b981', '#8b5cf6', '#06b6d4',
@@ -156,31 +162,6 @@ var PIE_PALETTE = [
 	'#84cc16', '#64748b'
 ];
 
-var WEIGHT_PRESETS = [
-	{ id: 'smart',   label: '智能均衡推荐', weights: [245760, 65536, 65536, 16384, 16384, 16384, 4096, 1536] },
-	{ id: 'esports', label: '电竞超低延迟', weights: [262143, 131072, 65536, 16384, 16384, 8192, 3072, 1536] },
-	{ id: 'stream',  label: '直播影音优先', weights: [196608, 65536, 49152, 32768, 32768, 24576, 4096, 1536] },
-	{ id: 'equal',   label: '八队列均分',   weights: [16384,  16384, 16384, 16384, 16384, 16384, 16384, 16384] }
-];
-
-function matchWeightPreset(weightsArr, ignoreQ0) {
-	if (!Array.isArray(weightsArr) || weightsArr.length < 8)
-		return null;
-	var startIdx = ignoreQ0 ? 1 : 0;
-	for (var i = 0; i < WEIGHT_PRESETS.length; i++) {
-		var pr = WEIGHT_PRESETS[i];
-		var ok = true;
-		for (var q = startIdx; q < 8; q++) {
-			if (Number(weightsArr[q]) !== Number(pr.weights[q])) {
-				ok = false;
-				break;
-			}
-		}
-		if (ok)
-			return pr.id;
-	}
-	return null;
-}
 
 var WEEKDAY_ITEMS = [
 	{ bit: 1, val: '1', label: '周一' },
@@ -192,42 +173,6 @@ var WEEKDAY_ITEMS = [
 	{ bit: 0, val: '0', label: '周日' }
 ];
 
-function fmtBytes(b) {
-	var n = Number(b) || 0;
-	if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
-	if (n >= 1048576)    return (n / 1048576).toFixed(1) + ' MB';
-	if (n >= 1024)       return (n / 1024).toFixed(1) + ' KB';
-	return n + ' B';
-}
-
-function fmtKbps(kbps) {
-	var k = Number(kbps) || 0;
-	if (k <= 0) return _('Unlimited');
-	if (k >= 1000000) return (k / 1000000).toFixed(2) + ' Gbps';
-	if (k >= 1000)    return (k / 1000).toFixed(k % 1000 === 0 ? 0 : 1) + ' Mbps';
-	return Math.round(k) + ' kbps';
-}
-
-function fmtLiveRateKbps(kbps) {
-	var k = Number(kbps) || 0;
-	if (k <= 0) return '0 kbps';
-	if (k >= 1000000) return (k / 1000000).toFixed(2) + ' Gbps';
-	if (k >= 1000)    return (k / 1000).toFixed(1) + ' Mbps';
-	return Math.round(k) + ' kbps';
-}
-
-function fmtCompactNum(n) {
-	var v = Number(n) || 0;
-	if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
-	if (v >= 1000)    return (v / 1000).toFixed(1) + 'K';
-	return String(v);
-}
-
-function localTodayYmd() {
-	var d = new Date();
-	var pad = function(x) { return (x < 10 ? '0' : '') + x; };
-	return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-}
 
 function resolveSafeTodayYmd(hist) {
 	var raw = String((hist && hist.today) || '').trim();
@@ -637,68 +582,13 @@ function isUploadCancelled(err) {
 	return msg === 'null' || /cancel/i.test(msg);
 }
 
-function describeOafDb(cfg) {
-	var present = !!cfg.oaf_db_present;
-	var valid = present && (cfg.oaf_db_valid !== false);
-	var enabled = cfg.oaf_db_enabled !== false;
-	var ver = Number(cfg.oaf_db_ver) || 0;
-	var size = Number(cfg.oaf_db_size) || 0;
-	var apps = Number(cfg.oaf_db_apps) || 0;
-	var domains = Number(cfg.oaf_db_domains) || 0;
-	var sigs = Number(cfg.oaf_db_sigs) || 0;
-	var rules = domains + sigs;
-	var hasIcons = !!(valid && cfg.oaf_db_icons === true);
-	var iconBytes = Number(cfg.oaf_db_icon_bytes) || 0;
-	var iconNote = hasIcons ? (' · 含图标包' + (iconBytes ? (' (' + fmtBytes(iconBytes) + ')') : '')) : '';
-	var verLabel = ver ? ('ZOAF v' + ver) : 'ZOAF';
-	var info = {
-		present: present,
-		valid: valid,
-		enabled: enabled,
-		ver: ver,
-		size: size,
-		apps: apps,
-		domains: domains,
-		sigs: sigs,
-		rules: rules,
-		hasIcons: hasIcons,
-		iconBytes: iconBytes
-	};
 
-	if (!present) {
-		info.pillCls = 'zsqm-pill-off';
-		info.boxCls = '';
-		info.tagCls = 'zsqm-tag-neutral';
-		info.tagText = '未安装';
-		info.shortText = 'oaf.db · 未安装';
-		info.kpiText = 'oaf.db 未安装';
-		info.detailText = '未检测到外部编译规则库 /etc/sqm-npu/oaf.db；可点击「上传 oaf.db」导入 ZOAF v2/v3 规则包（v3 可含应用图标包），或在下方编写 custom_oaf.cfg。';
-	} else if (!valid) {
-		info.pillCls = 'zsqm-pill-warn';
-		info.boxCls = 'is-err';
-		info.tagCls = 'zsqm-tag-err';
-		info.tagText = '校验失败';
-		info.shortText = 'oaf.db · 格式异常';
-		info.kpiText = 'oaf.db 校验失败 (' + fmtBytes(size) + ')';
-		info.detailText = '文件存在（' + fmtBytes(size) + '），但 ZOAF 头部或 CRC32 校验未通过，请重新上传合法 oaf.db 或点击移除。';
-	} else if (!enabled) {
-		info.pillCls = 'zsqm-pill-warn';
-		info.boxCls = 'is-warn';
-		info.tagCls = 'zsqm-tag-warn';
-		info.tagText = verLabel + ' · 已禁用';
-		info.shortText = 'oaf.db · 已禁用 (' + fmtBytes(size) + ')';
-		info.kpiText = 'oaf.db 已禁用 · ' + fmtBytes(size);
-		info.detailText = verLabel + ' · ' + fmtBytes(size) + ' · ' + apps + ' 应用 / ' + domains + ' 域名 / ' + sigs + ' 特征' + iconNote + '（已在高级参数中关闭加载）。';
-	} else {
-		info.pillCls = 'zsqm-pill-ok';
-		info.boxCls = 'is-ok';
-		info.tagCls = 'zsqm-tag-ok';
-		info.tagText = verLabel + ' · 已就绪';
-		info.shortText = 'oaf.db · ' + (apps ? (apps + ' 应用') : (rules + ' 规则')) + ' (' + fmtBytes(size) + ')';
-		info.kpiText = 'oaf.db ' + verLabel + ' · ' + fmtBytes(size) + ' (' + apps + ' 应用/' + rules + ' 规则)';
-		info.detailText = verLabel + ' · 体积 ' + fmtBytes(size) + ' · 收录 ' + apps + ' 款应用 · ' + domains + ' 条域名规则 · ' + sigs + ' 条七层特征' + iconNote + '（升级保留）。';
-	}
-	return info;
+/* ds_bt_mode values the backend reads as "software" (mode 2) */
+function isDsBtSoftware(v) {
+	if (v == null) return false;
+	v = String(v);
+	/* parse_ds_bt_mode_str(): strcasecmp(s, "software") || strcmp(s, "2") */
+	return v.toLowerCase() === 'software' || v === '2';
 }
 
 function describeDsBtStatus(cfg, queueSplit) {
@@ -706,13 +596,15 @@ function describeDsBtStatus(cfg, queueSplit) {
 	var mode = Number(cfg.ds_bt_mode);
 	var lvl = Number(cfg.hi_prio_level) || 0;
 	if (mode === 0) return '下行压制：仅 DWRR';
-	if (mode === 2) return '下行压制：BT 软队列';
+	if (mode === 2) return '下行压制：BT 软队列（非硬件，走 CPU）';
 	if (mode === 1) {
 		return '下行压制：恒定 PLCR' + (cfg.ds_bt_rate_kbps ? (' (BT ' + fmtKbps(cfg.ds_bt_rate_kbps) + ')') : '');
 	}
 	var stageText = lvl >= 2 ? '重度压制 Q7+Q6' : (lvl === 1 ? '轻度压制 Q7' : '闲时满速');
 	return '下行压制：三阶智能 · ' + stageText;
 }
+
+
 
 var STYLESHEET = (function() {
 	var lightTokens = [
@@ -818,6 +710,96 @@ var STYLESHEET = (function() {
 		'.zsqm-wrap a:hover, .zsqm-modal a:hover { text-decoration:underline; }',
 		'.zsqm-wrap label, .zsqm-modal label { color:inherit; }',
 		'.zsqm-hero { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-radius:12px; background:var(--zsqm-surface); color:var(--zsqm-text); border:1px solid var(--zsqm-border); margin-bottom:14px; box-shadow:0 1px 3px rgba(15,23,42,0.06); }',
+		'.zsqm-alertbar { margin:0 0 12px; padding:9px 14px; border-radius:10px; border:1px solid var(--zsqm-warn-border); background:var(--zsqm-warn-bg); color:var(--zsqm-warn-fg); display:flex; flex-direction:column; gap:4px; font-size:12.5px; }',
+		'.zsqm-alertbar-item { display:flex; gap:6px; align-items:flex-start; line-height:1.5; }',
+		'.zsqm-alertbar-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }',
+		'.zsqm-alert-history-row { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 12px; padding:9px 11px; border-radius:8px; border:1px solid var(--zsqm-border-soft); background:var(--zsqm-surface-alt); color:var(--zsqm-text); font-size:12.5px; line-height:1.55; }',
+		'.zsqm-alert-history-row.is-active { border-color:var(--zsqm-warn-border); }',
+		'.zsqm-alert-history-main { flex:1 1 320px; min-width:0; }',
+		'.zsqm-alert-history-msg { font-weight:600; color:var(--zsqm-text); }',
+		'.zsqm-alert-history-meta { margin-top:2px; font-size:12px; color:var(--zsqm-text-muted); }',
+		'.zsqm-guide { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; padding:13px 16px; border-radius:12px; border:1px solid var(--zsqm-info-border); background:var(--zsqm-info-bg); color:var(--zsqm-info-fg); }',
+		'.zsqm-guide.is-warn { border-color:var(--zsqm-warn-border); background:var(--zsqm-warn-bg); color:var(--zsqm-warn-fg); }',
+		'.zsqm-guide-main { flex:1 1 320px; min-width:0; }',
+		'.zsqm-guide-title { font-size:14px; font-weight:700; margin-bottom:4px; }',
+		'.zsqm-guide-desc { font-size:12.5px; line-height:1.65; }',
+		'.zsqm-guide-steps { display:flex; flex-direction:column; gap:12px; }',
+		'.zsqm-guide-step { display:flex; flex-direction:column; gap:8px; padding:12px 14px; border:1px solid var(--zsqm-border-soft); border-radius:10px; background:var(--zsqm-surface-alt); color:var(--zsqm-text); }',
+		'.zsqm-guide-step-h { font-size:13px; font-weight:700; color:var(--zsqm-text); }',
+		'.zsqm-guide-note { font-size:12.5px; line-height:1.65; color:var(--zsqm-text-muted); }',
+		'.zsqm-guide-calc { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; }',
+		'.zsqm-guide-summary { font-size:12.5px; line-height:1.6; color:var(--zsqm-text-sec); font-variant-numeric:tabular-nums; }',
+		'.zsqm-guide-err { display:none; padding:8px 10px; border-radius:8px; border:1px solid var(--zsqm-err-border); background:var(--zsqm-err-bg); color:var(--zsqm-err-fg); font-size:12.5px; line-height:1.5; }',
+		'.zsqm-guide-ok { padding:8px 10px; border-radius:8px; border:1px solid var(--zsqm-ok-border); background:var(--zsqm-ok-bg); color:var(--zsqm-ok-fg); font-size:12.5px; line-height:1.5; }',
+		'.zsqm-audit-list { display:flex; flex-direction:column; gap:10px; }',
+		'.zsqm-audit-row { display:grid; grid-template-columns:minmax(190px, 1.05fr) minmax(0, 2fr) auto; gap:12px; align-items:start; padding:12px 14px; border:1px solid var(--zsqm-border); border-radius:10px; background:var(--zsqm-surface); color:var(--zsqm-text); }',
+		'.zsqm-audit-row.is-rollback { border-color:var(--zsqm-warn-border); background:var(--zsqm-warn-bg); color:var(--zsqm-warn-fg); }',
+		'.zsqm-audit-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:5px; }',
+		'.zsqm-audit-time { font-size:12px; color:var(--zsqm-text-muted); font-variant-numeric:tabular-nums; }',
+		'.zsqm-audit-detail { font-size:12px; color:var(--zsqm-text-muted); line-height:1.55; word-break:break-all; }',
+		'.zsqm-audit-changes { display:flex; flex-direction:column; gap:5px; min-width:0; }',
+		'.zsqm-audit-change { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px; padding:5px 8px; border-radius:7px; background:var(--zsqm-surface-alt); border:1px solid var(--zsqm-border-soft); color:var(--zsqm-text); font-size:12px; line-height:1.5; }',
+		'.zsqm-audit-k { font-weight:700; color:var(--zsqm-text); word-break:break-all; }',
+		'.zsqm-audit-v { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; }',
+		'.zsqm-audit-old { color:var(--zsqm-text-muted); text-decoration:line-through; }',
+		'.zsqm-audit-new { color:var(--zsqm-ok-fg); font-weight:600; }',
+		'.zsqm-audit-actions { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }',
+		'@media (max-width: 780px) { .zsqm-audit-row { grid-template-columns:1fr; } .zsqm-audit-actions { align-items:flex-start; flex-direction:row; flex-wrap:wrap; } }',
+		'.zsqm-modal input[type="number"] { width:150px; }',
+		'.zsqm-feedback { display:flex; align-items:flex-start; gap:8px; margin:0 0 12px; padding:9px 12px; border-radius:10px; border:1px solid var(--zsqm-info-border); background:var(--zsqm-info-bg); color:var(--zsqm-info-fg); font-size:12.5px; line-height:1.5; }',
+		'.zsqm-feedback.is-ok { border-color:var(--zsqm-ok-border); background:var(--zsqm-ok-bg); color:var(--zsqm-ok-fg); }',
+		'.zsqm-feedback.is-warn { border-color:var(--zsqm-warn-border); background:var(--zsqm-warn-bg); color:var(--zsqm-warn-fg); }',
+		'.zsqm-feedback.is-err { border-color:var(--zsqm-err-border); background:var(--zsqm-err-bg); color:var(--zsqm-err-fg); }',
+		'.zsqm-feedback-glyph { flex:0 0 auto; font-weight:700; }',
+		'.zsqm-feedback-body { flex:1 1 auto; min-width:0; }',
+		'.zsqm-feedback-title { font-weight:600; }',
+		'.zsqm-feedback-detail { margin-top:2px; font-size:12px; opacity:0.92; word-break:break-word; }',
+		'.zsqm-feedback-ts { flex:0 0 auto; font-size:12px; opacity:0.8; font-variant-numeric:tabular-nums; margin-top:1px; }',
+		'.zsqm-feedback-close { flex:0 0 auto; border:none !important; background:transparent !important; color:inherit !important; cursor:pointer; font-size:15px; line-height:1.1; padding:0 2px !important; min-height:0 !important; opacity:0.75; }',
+		'.zsqm-feedback-close:hover { opacity:1; }',
+		'.zsqm-feedback-action { flex:0 0 auto; align-self:center; }',
+		'.zsqm-freshness { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--zsqm-text-muted); white-space:nowrap; font-variant-numeric:tabular-nums; }',
+		'.zsqm-freshness::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--zsqm-qbar-ok); display:inline-block; }',
+		'.zsqm-freshness.is-paused { color:var(--zsqm-warn-fg); }',
+		'.zsqm-freshness.is-paused::before { background:var(--zsqm-warn-fg); }',
+		'.zsqm-freshness.is-err { color:var(--zsqm-err-fg); }',
+		'.zsqm-freshness.is-err::before { background:var(--zsqm-err-fg); }',
+		'.zsqm-drill-toolbar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; margin-bottom:12px; }',
+		'.zsqm-drill-field { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--zsqm-text-muted); font-weight:600; min-width:0; }',
+		'.zsqm-drill-field select, .zsqm-drill-field input { min-width:150px; font-weight:400; }',
+		'.zsqm-drill-field.zsqm-drill-grow { flex:1 1 220px; }',
+		'.zsqm-drill-field.zsqm-drill-grow input { width:100%; }',
+		'.zsqm-drill-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-left:auto; }',
+		'.zsqm-drill-empty { padding:16px 14px; border:1px dashed var(--zsqm-border); border-radius:10px; background:var(--zsqm-surface-alt); color:var(--zsqm-text-muted); font-size:12.5px; line-height:1.8; }',
+		'.zsqm-drill-empty strong { color:var(--zsqm-text); }',
+		'.zsqm-drill-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }',
+		'.zsqm-drill-table { min-width:860px; }',
+		'.zsqm-drill-table th { vertical-align:bottom; }',
+		'.zsqm-drill-table th.is-snap-col { min-width:150px; }',
+		'.zsqm-drill-col-head { display:flex; flex-direction:column; gap:3px; align-items:flex-start; }',
+		'.zsqm-drill-col-name { font-size:12px; font-weight:700; color:var(--zsqm-text); word-break:break-word; }',
+		'.zsqm-drill-col-sub { font-size:12px; color:var(--zsqm-text-muted); font-weight:400; font-variant-numeric:tabular-nums; white-space:nowrap; }',
+		'.zsqm-drill-metric { min-width:150px; font-weight:600; color:var(--zsqm-text-sec); }',
+		'.zsqm-drill-metric-hint { display:block; margin-top:2px; font-weight:400; font-size:11.5px; line-height:1.5; color:var(--zsqm-text-muted); white-space:normal; }',
+		'.zsqm-drill-cell { display:flex; flex-direction:column; gap:3px; align-items:flex-start; font-variant-numeric:tabular-nums; }',
+		'.zsqm-drill-cell-main { font-weight:600; color:var(--zsqm-text); }',
+		'.zsqm-drill-cell-sub { font-size:11.5px; color:var(--zsqm-text-muted); font-weight:400; line-height:1.5; }',
+		'.zsqm-drill-cell.is-changed { background:var(--zsqm-info-bg); }',
+		'.zsqm-miniq { display:flex; width:118px; height:8px; border-radius:999px; overflow:hidden; background:var(--zsqm-bar-track); }',
+		'.zsqm-miniq > span { display:block; height:100%; }',
+		'.zsqm-delta { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:999px; font-size:11.5px; font-weight:600; border:1px solid var(--zsqm-neutral-border); background:var(--zsqm-neutral-bg); color:var(--zsqm-neutral-fg); font-variant-numeric:tabular-nums; white-space:nowrap; }',
+		'.zsqm-delta.is-good { border-color:var(--zsqm-ok-border); background:var(--zsqm-ok-bg); color:var(--zsqm-ok-fg); }',
+		'.zsqm-delta.is-bad { border-color:var(--zsqm-err-border); background:var(--zsqm-err-bg); color:var(--zsqm-err-fg); }',
+		'.zsqm-drill-pick { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--zsqm-text-sec); cursor:pointer; }',
+		'.zsqm-wrap .cbi-button:focus-visible, .zsqm-wrap input:focus-visible, .zsqm-wrap select:focus-visible, .zsqm-wrap textarea:focus-visible, .zsqm-wrap a:focus-visible, .zsqm-wrap .zsqm-tab:focus-visible, .zsqm-modal .cbi-button:focus-visible, .zsqm-modal input:focus-visible, .zsqm-modal select:focus-visible, .zsqm-modal textarea:focus-visible { outline:2px solid var(--zsqm-accent); outline-offset:2px; }',
+		'.zsqm-glossary { margin-top:14px; padding:0; border:1px solid var(--zsqm-border); border-radius:12px; background:var(--zsqm-surface); color:var(--zsqm-text); }',
+		'.zsqm-glossary summary { cursor:pointer; padding:11px 14px; font-size:13px; font-weight:700; color:var(--zsqm-text); }',
+		'.zsqm-glossary summary:focus-visible { outline:2px solid var(--zsqm-accent); outline-offset:-2px; border-radius:12px; }',
+		'.zsqm-glossary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:8px 14px; padding:0 14px 14px; }',
+		'.zsqm-glossary-item { font-size:12.5px; line-height:1.65; color:var(--zsqm-text-sec); }',
+		'.zsqm-glossary-item strong { color:var(--zsqm-text); }',
+		'@media (prefers-reduced-motion: reduce) { .zsqm-wrap *, .zsqm-modal * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }',
+		'@media (max-width: 760px) { .zsqm-drill-actions { margin-left:0; } .zsqm-drill-field, .zsqm-drill-field select, .zsqm-drill-field input { width:100%; } }',
 		'.zsqm-hero-title { font-size:17px; font-weight:700; letter-spacing:0.2px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--zsqm-text); }',
 		'.zsqm-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }',
 		'.zsqm-pill-ok { background:var(--zsqm-ok-bg); color:var(--zsqm-ok-fg); border:1px solid var(--zsqm-ok-border); }',
@@ -838,12 +820,12 @@ var STYLESHEET = (function() {
 		'.zsqm-tab:hover { background:var(--zsqm-surface-hover); color:var(--zsqm-text); border-color:var(--zsqm-accent-border); transform:translateY(-1px); }',
 		'.zsqm-tab.is-active { background:var(--zsqm-surface-active); color:var(--zsqm-text); border-color:var(--zsqm-accent); box-shadow:0 4px 12px rgba(37,99,235,0.12); }',
 		'.zsqm-tab-head { font-size:13.5px; font-weight:700; color:var(--zsqm-text); display:flex; justify-content:space-between; align-items:center; gap:6px; }',
-		'.zsqm-tab-meta { font-size:11.5px; color:var(--zsqm-text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }',
+		'.zsqm-tab-meta { font-size:12px; color:var(--zsqm-text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }',
 		'.zsqm-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:12px; margin-bottom:14px; }',
 		'.zsqm-card { background:var(--zsqm-surface); color:var(--zsqm-text); border:1px solid var(--zsqm-border); border-radius:12px; padding:15px 16px; box-shadow:0 1px 3px rgba(15,23,42,0.06); }',
 		'.zsqm-kpi-lbl { font-size:12px; color:var(--zsqm-text-muted); font-weight:600; margin-bottom:6px; }',
 		'.zsqm-kpi-val { font-size:19px; font-weight:700; color:var(--zsqm-text); line-height:1.25; }',
-		'.zsqm-kpi-foot { font-size:11.5px; color:var(--zsqm-text-muted); margin-top:6px; }',
+		'.zsqm-kpi-foot { font-size:12px; color:var(--zsqm-text-muted); margin-top:6px; line-height:1.55; }',
 		'.zsqm-sec-hd { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }',
 		'.zsqm-sec-title { font-size:14.5px; font-weight:700; color:var(--zsqm-text); }',
 		'.zsqm-qrow { display:grid; grid-template-columns:172px 1fr 100px 92px; align-items:center; gap:10px; padding:7px 6px; border-radius:6px; background:var(--zsqm-surface); color:var(--zsqm-text); border-bottom:1px dashed var(--zsqm-border-soft); font-size:12.5px; }',
@@ -873,7 +855,7 @@ var STYLESHEET = (function() {
 		'.zsqm-b-low { background:var(--zsqm-warn-bg); color:var(--zsqm-warn-fg); border:1px solid var(--zsqm-warn-border); }',
 		'.zsqm-b-blk { background:var(--zsqm-err-bg); color:var(--zsqm-err-fg); border:1px solid var(--zsqm-err-border); }',
 		'.zsqm-b-p2p { background:var(--zsqm-purple-bg); color:var(--zsqm-purple-fg); border:1px solid var(--zsqm-purple-border); }',
-		'.zsqm-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:5px; font-size:11.5px; font-weight:600; }',
+		'.zsqm-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:5px; font-size:12px; font-weight:600; }',
 		'.zsqm-tag-ok { background:var(--zsqm-ok-bg); color:var(--zsqm-ok-fg); border:1px solid var(--zsqm-ok-border); }',
 		'.zsqm-tag-warn { background:var(--zsqm-warn-bg); color:var(--zsqm-warn-fg); border:1px solid var(--zsqm-warn-border); }',
 		'.zsqm-tag-err { background:var(--zsqm-err-bg); color:var(--zsqm-err-fg); border:1px solid var(--zsqm-err-border); }',
@@ -893,10 +875,21 @@ var STYLESHEET = (function() {
 		'.zsqm-text-sec { color:var(--zsqm-text-sec); }',
 		'.zsqm-textarea { width:100%; min-height:240px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.55; padding:12px; border-radius:10px; background:var(--zsqm-input-bg); color:var(--zsqm-text); border:1px solid var(--zsqm-border); box-sizing:border-box; }',
 		'.zsqm-btn-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }',
-		'.zsqm-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }',
-		'.zsqm-table { width:100%; border-collapse:collapse; font-size:12.5px; color:var(--zsqm-text); }',
-		'.zsqm-table th { text-align:left; padding:8px 10px; background:var(--zsqm-surface); color:var(--zsqm-text-muted); border-bottom:1.5px solid var(--zsqm-border); font-weight:600; white-space:normal; }',
-		'.zsqm-table td { padding:8px 10px; background:transparent; color:var(--zsqm-text); border-bottom:1px solid var(--zsqm-border-soft); vertical-align:middle; white-space:normal; }',
+	'.zsqm-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }',
+	'.zsqm-table { width:100%; border-collapse:collapse; font-size:13px; color:var(--zsqm-text); }',
+	'.zsqm-table th { text-align:left; padding:8px 10px; background:var(--zsqm-surface); color:var(--zsqm-text-muted); border-bottom:1.5px solid var(--zsqm-border); font-weight:600; white-space:normal; }',
+	'.zsqm-table td { padding:8px 10px; background:transparent; color:var(--zsqm-text); border-bottom:1px solid var(--zsqm-border-soft); vertical-align:middle; white-space:normal; }',
+	/* Sortable column headers */
+	'.zsqm-sort-th { cursor:pointer; user-select:none; white-space:nowrap; }',
+	'.zsqm-sort-th:hover { color:var(--zsqm-accent); background:var(--zsqm-surface-hover); }',
+	'.zsqm-sort-th:focus-visible { outline:2px solid var(--zsqm-accent); outline-offset:-2px; }',
+	'.zsqm-sort-label { display:inline-block; vertical-align:middle; }',
+	'.zsqm-sort-arrow { display:inline-block; margin-left:4px; font-size:9px; vertical-align:middle; color:var(--zsqm-accent); }',
+	'.zsqm-sort-th.is-sorted { color:var(--zsqm-accent); }',
+	/* The live flow table is long: keep its header pinned while the
+	 * operator scrolls the rows. */
+	'.zsqm-flows-scroll { max-height:560px; overflow-y:auto; }',
+	'.zsqm-flows-scroll .zsqm-table th { position:sticky; top:0; z-index:2; background:var(--zsqm-surface); box-shadow:0 1px 0 var(--zsqm-border); }',
 		'.zsqm-flow-ep-col { min-width:160px; max-width:320px; }',
 		'.zsqm-flow-ep { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; line-height:1.4; white-space:normal; word-break:break-all; overflow-wrap:anywhere; }',
 		'.zsqm-hist-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }',
@@ -911,8 +904,8 @@ var STYLESHEET = (function() {
 		'.zsqm-ctl-card { padding:13px 14px; border-radius:12px; border:1px solid var(--zsqm-border); background:var(--zsqm-surface); color:var(--zsqm-text); display:flex; flex-direction:column; gap:8px; }',
 		'.zsqm-qbar { height:6px; border-radius:999px; background:var(--zsqm-bar-track); overflow:hidden; margin-top:4px; }',
 		'.zsqm-qbar-fill { height:100%; border-radius:999px; transition:width .25s ease; }',
-		'.zsqm-muted { color:var(--zsqm-text-muted); font-size:12px; }',
-		'.zsqm-wrap .cbi-button, .zsqm-modal .cbi-button { background:var(--zsqm-surface-subtle) !important; color:var(--zsqm-text) !important; border:1px solid var(--zsqm-border) !important; border-radius:7px; padding:5px 12px; height:auto; min-height:30px; line-height:1.35; font-size:12.5px; font-weight:600; text-transform:none; box-shadow:none; }',
+		'.zsqm-muted { color:var(--zsqm-text-muted); font-size:12.5px; line-height:1.55; }',
+		'.zsqm-wrap .cbi-button, .zsqm-modal .cbi-button { background:var(--zsqm-surface-subtle) !important; color:var(--zsqm-text) !important; border:1px solid var(--zsqm-border) !important; border-radius:7px; padding:6px 12px; height:auto; min-height:32px; line-height:1.35; font-size:13px; font-weight:600; text-transform:none; box-shadow:none; }',
 		'.zsqm-wrap .cbi-button:not(.cbi-button-action):not(.cbi-button-add):not(.cbi-button-apply):not(.cbi-button-save):not(.cbi-button-positive):not(.cbi-button-remove):not(.cbi-button-negative):hover, .zsqm-modal .cbi-button:not(.cbi-button-action):not(.cbi-button-add):not(.cbi-button-apply):not(.cbi-button-save):not(.cbi-button-positive):not(.cbi-button-remove):not(.cbi-button-negative):hover { background:var(--zsqm-surface-hover) !important; color:var(--zsqm-text) !important; border-color:var(--zsqm-accent-border) !important; }',
 		'.zsqm-wrap .cbi-button.cbi-button-action, .zsqm-modal .cbi-button.cbi-button-action, .zsqm-wrap .cbi-button.cbi-button-add, .zsqm-modal .cbi-button.cbi-button-add { background:var(--zsqm-btn-pri-bg) !important; color:var(--zsqm-btn-on-solid) !important; border-color:var(--zsqm-btn-pri-bg) !important; }',
 		'.zsqm-wrap .cbi-button.cbi-button-apply, .zsqm-modal .cbi-button.cbi-button-apply, .zsqm-wrap .cbi-button.cbi-button-save, .zsqm-modal .cbi-button.cbi-button-save, .zsqm-wrap .cbi-button.cbi-button-positive, .zsqm-modal .cbi-button.cbi-button-positive { background:var(--zsqm-btn-ok-bg) !important; color:var(--zsqm-btn-on-solid) !important; border-color:var(--zsqm-btn-ok-bg) !important; }',
@@ -932,11 +925,149 @@ var STYLESHEET = (function() {
 		'.zsqm-field { display:flex; flex-direction:column; gap:4px; min-width:0; font-size:12.5px; color:var(--zsqm-text-sec); }',
 		'.zsqm-field input:not([type="checkbox"]):not([type="radio"]):not(.cbi-button), .zsqm-field select, .zsqm-field textarea { width:100%; max-width:100%; min-width:0; box-sizing:border-box; background-color:var(--zsqm-input-bg); color:var(--zsqm-text); border:1px solid var(--zsqm-border); }',
 		'.zsqm-modal .zsqm-table th, .zsqm-modal .zsqm-table td { padding:7px 8px; }',
-		'@media (max-width: 640px) { .zsqm-form-grid-2 { grid-template-columns:1fr; } #modal_overlay > .modal.zsqm-modal { padding:12px; max-height:none; margin:0.5rem auto; } .zsqm-modal .zsqm-table, .zsqm-modal .zsqm-table tbody { display:block; width:100%; } .zsqm-modal .zsqm-table thead { display:none; } .zsqm-modal .zsqm-table tr { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; padding:8px 0; border-bottom:1px solid var(--zsqm-border-soft); } .zsqm-modal .zsqm-table td { display:block; padding:0; border-bottom:none; white-space:normal !important; } }'
+		'@media (max-width: 640px) { .zsqm-form-grid-2 { grid-template-columns:1fr; } #modal_overlay > .modal.zsqm-modal { padding:12px; max-height:none; margin:0.5rem auto; } .zsqm-modal .zsqm-table, .zsqm-modal .zsqm-table tbody { display:block; width:100%; } .zsqm-modal .zsqm-table thead { display:none; } .zsqm-modal .zsqm-table tr { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; padding:8px 0; border-bottom:1px solid var(--zsqm-border-soft); } .zsqm-modal .zsqm-table td { display:block; padding:0; border-bottom:none; white-space:normal !important; } }',
+		'.zsqm-b-info { background:var(--zsqm-info-bg); color:var(--zsqm-info-fg); border:1px solid var(--zsqm-info-border); }',
+		'.zsqm-mac-layout { grid-template-columns:352px minmax(0,1fr); }',
+		'.zsqm-dev-toolbar { display:flex; flex-direction:column; gap:8px; margin:0 0 10px; }',
+		'.zsqm-dev-search { position:relative; display:flex; align-items:center; }',
+		'.zsqm-dev-search-ico { position:absolute; left:10px; display:inline-flex; color:var(--zsqm-text-muted); pointer-events:none; }',
+		'.zsqm-dev-search-input { width:100%; box-sizing:border-box; border:1px solid var(--zsqm-border-soft) !important; background:var(--zsqm-surface-alt) !important; color:var(--zsqm-text) !important; border-radius:10px !important; padding:7px 10px 7px 32px !important; min-height:34px !important; font-size:12.5px !important; outline:none; }',
+		'.zsqm-dev-search-input:focus { border-color:var(--zsqm-accent-border) !important; background:var(--zsqm-surface) !important; box-shadow:0 0 0 3px rgba(59,130,246,0.14); }',
+		'.zsqm-dev-filters { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }',
+		'.zsqm-dev-filter { border:1px solid transparent !important; background:var(--zsqm-surface-subtle) !important; color:var(--zsqm-text-muted) !important; border-radius:999px !important; padding:3px 11px !important; min-height:26px !important; font-size:11.5px !important; font-weight:600 !important; cursor:pointer; box-shadow:none !important; }',
+		'.zsqm-dev-filter.is-active { background:var(--zsqm-accent) !important; color:#ffffff !important; border-color:var(--zsqm-accent) !important; }',
+		'.zsqm-dev-count { margin-left:auto; font-size:11.5px; color:var(--zsqm-text-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }',
+		'.zsqm-dev-list { display:flex; flex-direction:column; gap:9px; max-height:600px; overflow-y:auto; padding:2px 4px 2px 1px; }',
+		'.zsqm-dev-item { position:relative; display:flex; align-items:flex-start; gap:11px; cursor:pointer; padding:11px 11px 10px 10px; border-radius:14px; border:1px solid var(--zsqm-border-soft); background:var(--zsqm-surface); color:var(--zsqm-text); box-shadow:0 1px 2px rgba(15,23,42,0.04); transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease; }',
+		'.zsqm-dev-item:hover { background:var(--zsqm-surface); color:var(--zsqm-text); border-color:var(--zsqm-accent-border); box-shadow:0 6px 16px rgba(37,99,235,0.10); transform:translateY(-1px); }',
+		'.zsqm-dev-item:focus-visible { outline:2px solid var(--zsqm-accent); outline-offset:2px; }',
+		'.zsqm-dev-item.is-selected { background:linear-gradient(180deg, var(--zsqm-surface-hover), var(--zsqm-surface)); color:var(--zsqm-text); border-color:var(--zsqm-accent); box-shadow:0 0 0 1px var(--zsqm-accent) inset, 0 6px 16px rgba(37,99,235,0.10); }',
+		'.zsqm-dev-item.is-selected::before { content:""; position:absolute; left:0; top:14px; bottom:14px; width:3px; border-radius:0 3px 3px 0; background:var(--zsqm-accent); }',
+		'.zsqm-dev-item.is-blocked { border-color:var(--zsqm-err-border); }',
+		'.zsqm-dev-item.is-idle { opacity:.82; }',
+		'.zsqm-dev-item.is-idle:hover { opacity:1; }',
+		'.zsqm-dev-avatar { position:relative; width:42px; height:42px; flex:0 0 42px; border-radius:13px; display:flex; align-items:center; justify-content:center; background:var(--zsqm-info-bg); color:var(--zsqm-accent-text); border:1px solid var(--zsqm-info-border); }',
+		'.zsqm-dev-item.is-all .zsqm-dev-avatar { background:linear-gradient(135deg, #2563eb, #3b82f6); color:#ffffff; border-color:transparent; box-shadow:0 4px 10px rgba(37,99,235,0.25); }',
+		'.zsqm-dev-avatar.kind-tv, .zsqm-dev-avatar.kind-desktop, .zsqm-dev-avatar.kind-laptop, .zsqm-dev-avatar.kind-nas { background:var(--zsqm-purple-bg); color:var(--zsqm-purple-fg); border-color:var(--zsqm-purple-border); }',
+		'.zsqm-dev-avatar.kind-camera, .zsqm-dev-avatar.kind-router, .zsqm-dev-avatar.kind-iot, .zsqm-dev-avatar.kind-printer { background:var(--zsqm-teal-bg); color:var(--zsqm-teal-fg); border-color:var(--zsqm-teal-border); }',
+		'.zsqm-dev-bell { position:absolute; right:-4px; top:-4px; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--zsqm-accent); color:#ffffff; border:2px solid var(--zsqm-surface); box-shadow:0 2px 5px rgba(37,99,235,0.3); }',
+		'.zsqm-dev-body { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px; }',
+		'.zsqm-dev-top { display:flex; align-items:center; gap:6px; min-width:0; }',
+		'.zsqm-dev-name { font-size:13px; font-weight:700; color:var(--zsqm-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:0 1 auto; min-width:0; }',
+		'.zsqm-dev-status-dot { width:8px; height:8px; border-radius:50%; flex:0 0 8px; background:var(--zsqm-neutral-border); box-shadow:0 0 0 2px var(--zsqm-surface); }',
+		'.zsqm-dev-status-dot.is-on { background:#10b981; box-shadow:0 0 0 2px var(--zsqm-ok-bg); }',
+		'.zsqm-dev-badges { display:flex; flex-wrap:wrap; gap:4px; margin-left:auto; justify-content:flex-end; }',
+		'.zsqm-dev-badges .zsqm-badge { padding:1px 6px; font-size:10px; border-radius:999px; white-space:nowrap; }',
+		'.zsqm-dev-sub { font-size:11px; color:var(--zsqm-text-muted); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }',
+		'.zsqm-dev-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px; font-size:11px; }',
+		'.zsqm-dev-rxtx { color:var(--zsqm-text-muted); font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }',
+		'.zsqm-dev-tot { color:var(--zsqm-text); font-variant-numeric:tabular-nums; flex-shrink:0; font-size:11.5px; }',
+		'.zsqm-dev-chev { color:var(--zsqm-text-muted); opacity:.55; align-self:center; display:inline-flex; flex:0 0 auto; margin-left:-2px; transition:transform .15s ease, opacity .15s ease; }',
+		'.zsqm-dev-item:hover .zsqm-dev-chev { opacity:1; transform:translateX(2px); color:var(--zsqm-accent-text); }',
+		'.zsqm-ico { display:block; flex:0 0 auto; }',
+		'@media (max-width: 920px) { .zsqm-mac-layout { grid-template-columns:1fr; } .zsqm-dev-list { max-height:440px; } }',
+		'#modal_overlay > .modal.zsqm-modal.zsqm-quick-modal { width:min(430px, calc(100% - 1.25rem)); max-width:calc(100% - 1.25rem); padding:0; border-radius:22px; border:1px solid var(--zsqm-border-soft); overflow:hidden; box-shadow:0 24px 64px rgba(15,23,42,0.24); background:var(--zsqm-surface); }',
+		'.zsqm-quick-modal > h4 { display:none !important; }',
+		'.zsqm-quick-body { display:flex; flex-direction:column; color:var(--zsqm-text); }',
+		'.zsqm-qp-hero { padding:18px 18px 14px; background:linear-gradient(180deg, var(--zsqm-info-bg), var(--zsqm-surface) 88%); border-bottom:1px solid var(--zsqm-border-soft); }',
+		'.zsqm-qp-hero-top { display:flex; align-items:flex-start; gap:13px; }',
+		'.zsqm-qp-avatar { position:relative; width:64px; height:64px; flex:0 0 64px; border-radius:18px; display:flex; align-items:center; justify-content:center; background:var(--zsqm-surface); color:var(--zsqm-accent-text); border:1px solid var(--zsqm-info-border); box-shadow:0 6px 16px rgba(37,99,235,0.12); }',
+		'.zsqm-qp-avatar.kind-camera, .zsqm-qp-avatar.kind-router, .zsqm-qp-avatar.kind-iot, .zsqm-qp-avatar.kind-printer { color:var(--zsqm-teal-fg); border-color:var(--zsqm-teal-border); }',
+		'.zsqm-qp-avatar.kind-tv, .zsqm-qp-avatar.kind-desktop, .zsqm-qp-avatar.kind-laptop, .zsqm-qp-avatar.kind-nas { color:var(--zsqm-purple-fg); border-color:var(--zsqm-purple-border); }',
+		'.zsqm-qp-avatar-bell { position:absolute; right:-5px; top:-5px; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--zsqm-accent); color:#ffffff; border:2px solid var(--zsqm-surface); }',
+		'.zsqm-qp-titling { flex:1 1 auto; min-width:0; padding-top:2px; }',
+		'.zsqm-qp-name { font-size:17px; font-weight:800; letter-spacing:-0.01em; color:var(--zsqm-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.3; }',
+		'.zsqm-qp-status { display:flex; align-items:center; gap:5px; margin-top:4px; font-size:12px; color:var(--zsqm-text-muted); }',
+		'.zsqm-qp-status-dot { width:7px; height:7px; border-radius:50%; background:var(--zsqm-neutral-border); display:inline-block; }',
+		'.zsqm-qp-status.is-on { color:var(--zsqm-ok-fg); }',
+		'.zsqm-qp-status.is-on .zsqm-qp-status-dot { background:#10b981; }',
+		'.zsqm-qp-badges { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }',
+		'.zsqm-qp-badges .zsqm-badge { border-radius:999px; font-size:10.5px; padding:1px 7px; }',
+		'.zsqm-qp-close { flex:0 0 auto; width:32px; height:32px; border-radius:50%; border:1px solid var(--zsqm-border-soft) !important; background:var(--zsqm-surface) !important; color:var(--zsqm-text-muted) !important; display:inline-flex; align-items:center; justify-content:center; padding:0 !important; min-height:0 !important; cursor:pointer; font-weight:700; }',
+		'.zsqm-qp-close:hover { color:var(--zsqm-text) !important; border-color:var(--zsqm-border) !important; }',
+		'.zsqm-qp-idrow { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }',
+		'.zsqm-qp-idchip { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:999px; background:var(--zsqm-surface); border:1px solid var(--zsqm-border-soft); color:var(--zsqm-text-sec); font-size:11.5px; max-width:100%; }',
+		'.zsqm-qp-idchip.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }',
+		'.zsqm-qp-traffic { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:12px; }',
+		'.zsqm-qp-stat { padding:9px 10px; border-radius:12px; background:var(--zsqm-surface); border:1px solid var(--zsqm-border-soft); min-width:0; }',
+		'.zsqm-qp-stat-k { font-size:10.5px; color:var(--zsqm-text-muted); margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }',
+		'.zsqm-qp-stat-v { font-size:13.5px; font-weight:700; color:var(--zsqm-text); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }',
+		'.zsqm-qp-list { padding:4px 18px 6px; }',
+		'.zsqm-qp-section { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 0 6px; font-size:12px; font-weight:700; color:var(--zsqm-text-sec); }',
+		'.zsqm-qp-section-hint { font-size:10.5px; font-weight:500; color:var(--zsqm-text-muted); }',
+		'.zsqm-qp-row { display:flex; align-items:center; gap:11px; padding:12px 0; border-top:1px solid var(--zsqm-border-soft); color:var(--zsqm-text); text-decoration:none; min-height:24px; }',
+		'.zsqm-qp-row.is-clickable { cursor:pointer; border-radius:10px; padding-left:4px; padding-right:4px; margin-left:-4px; margin-right:-4px; transition:background .14s ease; }',
+		'.zsqm-qp-row.is-clickable:hover { background:var(--zsqm-surface-alt); }',
+		'.zsqm-qp-row.is-clickable:focus-visible { outline:2px solid var(--zsqm-accent); outline-offset:1px; }',
+		'.zsqm-qp-row-switch { cursor:pointer; }',
+		'.zsqm-qp-row-switch.is-disabled { cursor:not-allowed; opacity:.65; }',
+		'.zsqm-qp-ico { width:26px; height:26px; flex:0 0 26px; display:inline-flex; align-items:center; justify-content:center; color:var(--zsqm-text-sec); }',
+		'.zsqm-qp-row-main { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }',
+		'.zsqm-qp-row-title { font-size:14px; font-weight:600; color:var(--zsqm-text); line-height:1.35; }',
+		'.zsqm-qp-row-sub { font-size:11px; color:var(--zsqm-text-muted); line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }',
+		'.zsqm-qp-row-end { display:inline-flex; align-items:center; gap:4px; flex:0 0 auto; max-width:58%; justify-content:flex-end; }',
+		'.zsqm-qp-val { font-size:12px; color:var(--zsqm-text-sec); font-weight:600; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }',
+		'.zsqm-qp-val.is-empty { color:var(--zsqm-text-muted); font-weight:500; }',
+		'.zsqm-qp-val.is-active { color:var(--zsqm-accent-text); }',
+		'.zsqm-qp-chev { color:var(--zsqm-text-muted); opacity:.6; display:inline-flex; }',
+		'.zsqm-switch { position:relative; display:inline-flex; align-items:center; flex:0 0 auto; }',
+		'.zsqm-switch-input { position:absolute !important; opacity:0 !important; width:0 !important; height:0 !important; min-width:0 !important; min-height:0 !important; margin:0 !important; padding:0 !important; pointer-events:none; }',
+		'.zsqm-switch-track { width:46px; height:27px; border-radius:999px; background:var(--zsqm-border); display:inline-flex; align-items:center; padding:3px; box-sizing:border-box; transition:background .18s ease; }',
+		'.zsqm-switch-thumb { width:21px; height:21px; border-radius:50%; background:#ffffff; box-shadow:0 2px 5px rgba(15,23,42,0.22); transition:transform .18s ease; }',
+		'.zsqm-switch-input:checked + .zsqm-switch-track { background:var(--zsqm-accent); }',
+		'.zsqm-switch-input:checked + .zsqm-switch-track .zsqm-switch-thumb { transform:translateX(19px); }',
+		'.zsqm-switch-input:focus-visible + .zsqm-switch-track { outline:2px solid var(--zsqm-accent); outline-offset:2px; }',
+		'.zsqm-switch-danger .zsqm-switch-input:checked + .zsqm-switch-track { background:#dc2626; }',
+		'.zsqm-switch-input:disabled + .zsqm-switch-track { opacity:.5; }',
+		'.zsqm-qp-footer { padding:2px 18px 16px; }',
+		'.zsqm-qp-other-note, .zsqm-qp-ro-note, .zsqm-qp-notice { margin:0 0 10px; padding:9px 11px; border-radius:10px; background:var(--zsqm-surface-alt); border:1px solid var(--zsqm-border-soft); font-size:11.5px; color:var(--zsqm-text-sec); line-height:1.5; }',
+		'.zsqm-qp-ro-note, .zsqm-qp-notice.is-warn { background:var(--zsqm-warn-bg); color:var(--zsqm-warn-fg); border-color:var(--zsqm-warn-border); }',
+		'.zsqm-qp-notice.is-ok { background:var(--zsqm-ok-bg); color:var(--zsqm-ok-fg); border-color:var(--zsqm-ok-border); }',
+		'.zsqm-qp-notice.is-err { background:var(--zsqm-err-bg); color:var(--zsqm-err-fg); border-color:var(--zsqm-err-border); }',
+		'.zsqm-qp-foot, #modal_overlay > .modal.zsqm-quick-modal .zsqm-qp-foot.button-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; margin-top:4px; }',
+		'.zsqm-qp-foot-btn { display:inline-flex; align-items:center; justify-content:center; gap:5px; border-radius:11px !important; padding:8px 13px !important; min-height:36px !important; font-size:12.5px !important; font-weight:700 !important; border:1px solid var(--zsqm-border) !important; background:var(--zsqm-surface-subtle) !important; color:var(--zsqm-text) !important; cursor:pointer; box-shadow:none !important; }',
+		'#modal_overlay > .modal.zsqm-quick-modal .zsqm-qp-foot.button-row > .zsqm-qp-foot-btn { margin:0 !important; }',
+		'.zsqm-qp-foot-btn:hover { border-color:var(--zsqm-accent-border) !important; background:var(--zsqm-surface-hover) !important; color:var(--zsqm-text) !important; }',
+		'.zsqm-qp-foot-btn.primary { order:2; flex:1 1 auto; background:linear-gradient(135deg, #2563eb, #3b82f6) !important; color:#ffffff !important; border-color:transparent !important; box-shadow:0 6px 14px rgba(37,99,235,0.25) !important; }',
+		'.zsqm-qp-foot-btn.primary:hover { filter:brightness(0.96); color:#ffffff !important; }',
+		'.zsqm-qp-foot-btn.danger { background:var(--zsqm-err-bg) !important; color:var(--zsqm-err-fg) !important; border-color:var(--zsqm-err-border) !important; }',
+		'.zsqm-qp-foot-btn:disabled { opacity:.55; cursor:not-allowed; }',
+		'.zsqm-qp-sheet-head { display:flex; align-items:center; gap:10px; padding:16px 16px 13px; border-bottom:1px solid var(--zsqm-border-soft); background:linear-gradient(180deg, var(--zsqm-info-bg), var(--zsqm-surface) 95%); }',
+		'.zsqm-qp-back { flex:0 0 auto; width:34px; height:34px; border-radius:50%; border:1px solid var(--zsqm-border-soft) !important; background:var(--zsqm-surface) !important; color:var(--zsqm-text-sec) !important; display:inline-flex; align-items:center; justify-content:center; padding:0 !important; min-height:0 !important; cursor:pointer; }',
+		'.zsqm-qp-sheet-title-wrap { flex:1 1 auto; min-width:0; }',
+		'.zsqm-qp-sheet-title { font-size:15.5px; font-weight:800; color:var(--zsqm-text); line-height:1.3; }',
+		'.zsqm-qp-sheet-sub { margin-top:2px; font-size:11.5px; color:var(--zsqm-text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }',
+		'.zsqm-qp-sheet-body { padding:14px 18px 4px; display:flex; flex-direction:column; gap:11px; }',
+		'.zsqm-qp-sheet .zsqm-qp-foot { padding:10px 18px 16px; }',
+		'.zsqm-qp-field-label { font-size:12px; font-weight:700; color:var(--zsqm-text-sec); margin-bottom:-3px; }',
+		'.zsqm-qp-presets { display:flex; flex-wrap:wrap; gap:7px; }',
+		'.zsqm-qp-preset, .zsqm-qp-mini { border:1px solid var(--zsqm-border) !important; background:var(--zsqm-surface-subtle) !important; color:var(--zsqm-text-sec) !important; border-radius:999px !important; padding:5px 11px !important; min-height:29px !important; font-size:11.5px !important; font-weight:600 !important; cursor:pointer; box-shadow:none !important; }',
+		'.zsqm-qp-preset:hover, .zsqm-qp-mini:hover { border-color:var(--zsqm-accent-border) !important; color:var(--zsqm-accent-text) !important; background:var(--zsqm-surface-hover) !important; }',
+		'.zsqm-qp-preset.is-active { background:var(--zsqm-accent) !important; color:#ffffff !important; border-color:var(--zsqm-accent) !important; }',
+		'.zsqm-qp-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }',
+		'.zsqm-qp-field { display:flex; flex-direction:column; gap:5px; font-size:11.5px; color:var(--zsqm-text-sec); min-width:0; }',
+		'.zsqm-qp-input-wrap { position:relative; display:flex; align-items:center; }',
+		'.zsqm-qp-input { width:100% !important; box-sizing:border-box; border-radius:10px !important; border:1px solid var(--zsqm-border) !important; background:var(--zsqm-input-bg) !important; color:var(--zsqm-text) !important; padding:7px 10px !important; min-height:36px !important; font-size:13px !important; }',
+		'.zsqm-qp-input:focus { border-color:var(--zsqm-accent-border) !important; box-shadow:0 0 0 3px rgba(59,130,246,0.14); outline:none; }',
+		'.zsqm-qp-input-wrap .zsqm-qp-input { padding-right:54px !important; }',
+		'.zsqm-qp-unit { position:absolute; right:10px; font-size:10.5px; color:var(--zsqm-text-muted); pointer-events:none; }',
+		'.zsqm-qp-days { display:flex; flex-wrap:wrap; gap:6px; }',
+		'.zsqm-qp-day { display:inline-flex !important; align-items:center; gap:4px; padding:5px 9px; border-radius:999px; border:1px solid var(--zsqm-border); background:var(--zsqm-surface-subtle); color:var(--zsqm-text-sec); font-size:11.5px; font-weight:600; cursor:pointer; flex-direction:row !important; }',
+		'.zsqm-qp-day:has(input:checked) { background:var(--zsqm-info-bg); color:var(--zsqm-info-fg); border-color:var(--zsqm-info-border); }',
+		'.zsqm-qp-day-presets { display:flex; flex-wrap:wrap; gap:6px; }',
+		'.zsqm-qp-time-row { display:flex; align-items:flex-end; gap:8px; }',
+		'.zsqm-qp-time-row .zsqm-qp-field { flex:1 1 0; }',
+		'.zsqm-qp-time-sep { padding-bottom:9px; color:var(--zsqm-text-muted); font-size:12px; }',
+		'.zsqm-qp-note { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:9px 11px; border-radius:10px; background:var(--zsqm-warn-bg); border:1px solid var(--zsqm-warn-border); color:var(--zsqm-warn-fg); font-size:11.5px; line-height:1.5; }',
+		'.zsqm-qp-note-text { flex:1 1 180px; }',
+		'.zsqm-qp-note-btn { flex:0 0 auto; border:1px solid var(--zsqm-warn-border) !important; background:var(--zsqm-surface) !important; color:var(--zsqm-warn-fg) !important; border-radius:8px !important; padding:4px 9px !important; min-height:28px !important; font-size:11.5px !important; font-weight:700 !important; cursor:pointer; }',
+		'.zsqm-qp-error { padding:8px 10px; border-radius:9px; background:var(--zsqm-err-bg); border:1px solid var(--zsqm-err-border); color:var(--zsqm-err-fg); font-size:11.5px; line-height:1.5; }',
+		'.zsqm-qp-tip { font-size:11px; color:var(--zsqm-text-muted); line-height:1.55; padding-bottom:2px; }',
+		'@media (max-width: 640px) { #modal_overlay > .modal.zsqm-modal.zsqm-quick-modal { width:calc(100% - 0.75rem); max-width:calc(100% - 0.75rem); margin:0.5rem auto; border-radius:18px; } .zsqm-qp-traffic { grid-template-columns:repeat(3, 1fr); gap:6px; } .zsqm-qp-form-grid { grid-template-columns:1fr; } .zsqm-qp-list, .zsqm-qp-footer { padding-left:14px; padding-right:14px; } .zsqm-qp-hero { padding:15px 14px 12px; } .zsqm-qp-sheet-body { padding:12px 14px 4px; } .zsqm-qp-sheet .zsqm-qp-foot { padding:9px 14px 14px; } }',
 	].join('\n');
 })();
 
-return view.extend({
+return view.extend(Object.assign({}, sqmWizard.methods, sqmAudit.methods, sqmDrill.methods, sqmDevice.methods, {
 	activePanel: 'overview',
 	selectedMac: 'ALL',
 	pieDimension: 'app',
@@ -944,18 +1075,37 @@ return view.extend({
 	histStart: '',
 	histEnd: '',
 	connFilter: '',
+	/* Flow table sort: key is one of proto/queue/rate/bytes/pps, dir is 1 or -1 */
+	connSortKey: 'bytes',
+	connSortDir: -1,
 	pollPaused: false,
 	weightDraft: null,
+	guideDismissed: false,
 	lastStatus: null,
 	lastMacSnap: null,
 	lastConns: null,
+	lastHistory: null,
+	lastAlerts: null,
 	mapWrap: null,
 	devListScrollTop: 0,
 	devListHovered: false,
 	devListHoldUntil: 0,
 	clientOrderKeys: null,
+	devQuery: '',
+	devFilter: 'all',
 	panelReqSeq: 0,
 	netAliasMap: {},
+	/* Last action / poll feedback shown below the page header. */
+	lastFeedback: null,
+	busyCount: 0,
+	lastRefreshTs: 0,
+	pollError: '',
+	/* Drill snapshots: persisted browser-side, never sent to the device. */
+	drillSnaps: null,
+	drillSelected: null,
+	drillSelectionInit: false,
+	drillForm: null,
+	drillImportError: '',
 
 	execJson: function(args, fallback) {
 		return fs.exec_direct('/usr/sbin/sqm-npu-ctl', args, 'json').then(function(res) {
@@ -963,6 +1113,35 @@ return view.extend({
 		}).catch(function() {
 			return fallback || {};
 		});
+	},
+
+	/*
+	 * Like execJson() but a failed or empty status read is surfaced to
+	 * the caller so the UI can flag stale data (execJson() silently
+	 * substitutes its fallback, which hides a dead rpcd daemon).
+	 */
+	execJsonStrict: function(args) {
+		return fs.exec_direct('/usr/sbin/sqm-npu-ctl', args, 'json').then(function(res) {
+			if (!res || typeof res !== 'object' || Array.isArray(res))
+				throw new Error('sqm-npu-ctl 未返回有效状态');
+			return res;
+		});
+	},
+
+	withSession: function(args) {
+		var out = Array.isArray(args) ? args.slice() : [];
+		if (typeof L !== 'undefined' && L.env && L.env.sessionid)
+			out.push('--session=' + String(L.env.sessionid));
+		return out;
+	},
+
+	isReadOnly: function() {
+		try {
+			return (typeof L !== 'undefined' && typeof L.hasViewPermission === 'function' &&
+				L.hasViewPermission() === false);
+		} catch (e) {
+			return false;
+		}
 	},
 
 	commitSqmUci: function() {
@@ -1045,7 +1224,9 @@ return view.extend({
 		return Promise.all([
 			uci.load('sqm-npu'),
 			self.execJson(['status'], {}),
-			self.execJson(['mac-snap'], { available: false, clients: [], rules: [] })
+			self.execJson(['mac-snap'], { available: false, clients: [], rules: [] }),
+			self.execJson(['history'], { available: false, entries: [] }),
+			self.execJson(['alerts'], { available: false, entries: [] })
 		]);
 	},
 
@@ -1069,6 +1250,11 @@ return view.extend({
 			wanPhys = rawWan.split('.')[0];
 		if (!wanPhys && hasPon)
 			wanPhys = 'pon';
+		var wanDlPipeRate = 0;
+		shapers.forEach(function(sh) {
+			if (sh && (sh.queue === 'wan_dl_pipe' || Number(sh.queue) === 9))
+				wanDlPipeRate = Number(sh.rate_kbps) || 0;
+		});
 		var ul = 0, dl = 0, eth0Fallback = 0;
 		portShapers.forEach(function(sh) {
 			var ifn = String(sh.iface || '').trim();
@@ -1084,6 +1270,8 @@ return view.extend({
 				ul = rate;
 			}
 		});
+		if (wanDlPipeRate > 0)
+			dl = wanDlPipeRate;
 		if (!dl && eth0Fallback > 0)
 			dl = eth0Fallback;
 		return { ul: ul, dl: dl, active: true };
@@ -1272,12 +1460,19 @@ return view.extend({
 		]);
 	},
 
+
+
 	renderHeroAndTabs: function() {
 		var self = this;
 		var st = self.lastStatus || {};
 		var cfg = st.config || {};
 		var ar = st.autorate || {};
 		var ms = self.lastMacSnap || {};
+		var hist = self.lastHistory || {};
+		var histEntries = Array.isArray(hist.entries) ? hist.entries : [];
+		var alerts = self.lastAlerts || {};
+		var alertUnacked = Number(alerts.unacked) || 0;
+		var ro = self.isReadOnly();
 		var hwSqm = (st.experimental_sqm === 'Y');
 		var enabled = hwSqm || !!cfg.enabled;
 		var queueSplit = enabled && !!cfg.queue_split;
@@ -1317,7 +1512,7 @@ return view.extend({
 			{
 				id: 'rules',
 				title: '4 · 应用规则中心',
-				badge: totalOaf + ' 条规则',
+				badge: totalOaf + ' 条规则' + (self.customTextRef && self.customTextRef.dirty ? ' · 未保存' : ''),
 				meta: dbInfo.present ? (dbInfo.shortText + ' · 自定义 .cfg') : '外部 oaf.db · 自定义 .cfg',
 				hasDbIcon: true,
 				dbOk: dbInfo.present && dbInfo.valid && dbInfo.enabled
@@ -1327,8 +1522,41 @@ return view.extend({
 				title: '5 · 实时硬件流表',
 				badge: (Number(cfg.cap_buckets) || 0) + '/' + (cfg.cap_buckets_max || 2028),
 				meta: 'ZCAM/DDR 连接 · 单流/MAC 限速'
+			},
+			{
+				id: 'config',
+				title: '6 · 参数配置',
+				badge: enabled ? _('运行中') : _('已停用'),
+				meta: '带宽 · 队列权重 · H-QoS · 动态调速'
+			},
+			{
+				id: 'audit',
+				title: '7 · 变更审计',
+				badge: (hist.available === false ? '读取失败' : (histEntries.length ? (histEntries.length + ' 条') : '暂无记录')) +
+					(alertUnacked ? (' · ' + alertUnacked + ' 告警待确认') : ''),
+				meta: '告警确认 · 配置差异 · 权重/限速回滚'
+			},
+			{
+				id: 'drill',
+				title: '8 · 演习回放',
+				badge: ((self.drillSnaps || []).length) + ' 条快照',
+				meta: '多次演练对比 · 场景复现 · 导入导出'
 			}
 		];
+
+		/* Rules editing and drill capture intentionally skip polling so a
+		 * redraw cannot reset the textarea / selected snapshots. */
+		var holdPoll = self.activePanel === 'drill' || self.activePanel === 'rules';
+		var freshness = holdPoll
+			? (self.lastRefreshTs ? ('本页不自动刷新 · 最近 ' + fmtClock(self.lastRefreshTs)) : '本页不自动刷新')
+			: (self.pollPaused
+				? '刷新已暂停'
+				: (self.pollError ? '刷新异常' : ('实时 · ' + (self.lastRefreshTs ? fmtClock(self.lastRefreshTs) : '—'))));
+		var freshnessCls = (holdPoll && !self.pollError) ? '' : (self.pollPaused ? ' is-paused' : (self.pollError ? ' is-err' : ''));
+		var freshnessTitle = self.pollError
+			? ('最近一次状态读取失败：' + self.pollError)
+			: (holdPoll ? '本页不自动轮询，避免打断输入与勾选；点击「刷新当前」可手动读取最新状态'
+				: (self.pollPaused ? '自动刷新已暂停，点击右侧按钮恢复' : '自动刷新间隔约 3 秒；显示最近一次成功读取的时间'));
 
 		return E('div', {}, [
 			E('div', { 'class': 'zsqm-hero' }, [
@@ -1337,6 +1565,10 @@ return view.extend({
 					E('span', { 'class': 'zsqm-pill ' + (enabled ? 'zsqm-pill-ok' : (uciEn ? 'zsqm-pill-warn' : 'zsqm-pill-off')) },
 						enabled ? ('NPU 流控运行中 · ' + (cfg.wan_dev || 'auto')) : (uciEn ? _('Pending Apply / Rolled Back') : _('Disabled'))),
 					E('span', { 'class': 'zsqm-pill ' + modeCls }, modeText),
+					ro ? E('span', {
+						'class': 'zsqm-pill zsqm-pill-warn',
+						'title': '当前账号仅有只读权限：可查看监控、审计与告警，修改操作需管理员授予写权限组'
+					}, '只读权限') : '',
 					E('span', {
 						'class': 'zsqm-pill zsqm-pill-click ' + dbInfo.pillCls,
 						'title': dbInfo.detailText + '（点击跳转应用规则中心）',
@@ -1351,11 +1583,20 @@ return view.extend({
 					])
 				]),
 				E('div', { 'class': 'zsqm-btn-row' }, [
+					E('button', {
+						'type': 'button',
+						'class': 'cbi-button cbi-button-action',
+						'title': '按运营商签约带宽推荐限速，并一键完成首次启用（不包含任何内置规则库）',
+						'click': function() { self.openSetupGuide(); }
+					}, '配置向导'),
+					E('span', { 'class': 'zsqm-freshness' + freshnessCls, 'title': freshnessTitle }, freshness),
+					self.busyCount > 0 ? E('span', { 'class': 'zsqm-pill zsqm-pill-warn' }, '操作执行中…') : '',
 					ar && ar.running ? E('span', { 'class': 'zsqm-pill zsqm-pill-ok' },
 						'Autorate ' + (Number(ar.rtt_ms) || 0).toFixed(1) + ' ms (Δ+' + (Number(ar.delta_ms) || 0).toFixed(1) + ' ms)') : '',
 					E('button', {
 						'type': 'button',
 						'class': 'cbi-button',
+						'title': self.pollPaused ? '恢复每约 3 秒自动读取设备状态' : '暂停自动刷新，保留当前画面',
 						'click': function() {
 							self.pollPaused = !self.pollPaused;
 							self.refreshActiveView();
@@ -1363,16 +1604,44 @@ return view.extend({
 					}, self.pollPaused ? _('Resume') : _('Pause'))
 				])
 			]),
-			E('div', { 'class': 'zsqm-nav' }, tabs.map(function(t) {
+			(st.warnings && st.warnings.length) ? E('div', { 'class': 'zsqm-alertbar', 'role': 'status' }, [
+				E('div', { 'class': 'zsqm-alertbar-head' }, [
+					E('strong', {}, '设备告警' + (alertUnacked ? ('（' + alertUnacked + ' 条待确认）') : '')),
+					E('button', {
+						'type': 'button', 'class': 'cbi-button zsqm-btn-sm',
+						'click': function() {
+							self.activePanel = 'audit';
+							self.refreshActiveView();
+							return self.fetchPanelData(false);
+						}
+					}, '查看告警历史与确认')
+				])
+			].concat((st.warnings || []).map(function(w) {
+				return E('div', { 'class': 'zsqm-alertbar-item' }, '⚠ ' + String(w));
+			}))) : '',
+			self.renderFeedbackBar(),
+			self.renderStaleBar(),
+			E('div', { 'class': 'zsqm-nav', 'role': 'tablist', 'aria-label': 'SQM 功能页签' }, tabs.map(function(t) {
 				var active = (self.activePanel === t.id);
 				return E('div', {
 					'class': 'zsqm-tab' + (active ? ' is-active' : ''),
+					'data-panel': t.id,
+					'role': 'tab',
+					'aria-selected': active ? 'true' : 'false',
+					'tabindex': active ? '0' : '-1',
+					'keydown': function(ev) {
+						if (ev.key === 'Enter' || ev.key === ' ') {
+							ev.preventDefault();
+							ev.currentTarget.click();
+						}
+					},
 					'click': function() {
 						self.activePanel = t.id;
 						if (t.id === 'rules')
 							self.ensureCustomOafLoaded();
 						self.refreshActiveView();
-						if ((t.id === 'flows' && !self.lastConns) ||
+						if (t.id === 'audit' ||
+						    (t.id === 'flows' && !self.lastConns) ||
 						    (t.id === 'behavior' && self.histRangeMode !== 'today') ||
 						    (t.id !== 'behavior' && self.histRangeMode !== 'today'))
 							self.fetchPanelData(false);
@@ -1393,6 +1662,7 @@ return view.extend({
 		]);
 	},
 
+
 	renderOverviewPanel: function() {
 		var self = this;
 		var st = self.lastStatus || {};
@@ -1406,6 +1676,9 @@ return view.extend({
 		var enabled = hwSqm || !!cfg.enabled;
 		var queueSplit = enabled && !!cfg.queue_split;
 		var totalOaf = (Number(cfg.domain_rules) || 0) + (Number(cfg.sig_rules) || 0);
+		var capUsed = Number(cfg.cap_buckets) || 0;
+		var capMax = Number(cfg.cap_buckets_max) || 2028;
+		var capPct = capMax > 0 ? Math.min(100, Math.round(capUsed * 100 / capMax)) : 0;
 
 		var totalBytes = 0;
 		qs.forEach(function(q) { totalBytes += Number(q.bytes) || 0; });
@@ -1413,7 +1686,7 @@ return view.extend({
 		var weightsStr = uci.get('sqm-npu', 'wan', 'wan_weights') || '245760 65536 65536 16384 16384 16384 4096 1536';
 		var uciWeights = Array.isArray(cfg.uci_weights) && cfg.uci_weights.length === 8
 			? cfg.uci_weights.map(function(x) { return Number(x) || 16384; })
-			: weightsStr.trim().split(/\s+/).map(function(x) { return parseInt(x, 10) || 16384; });
+			: weightsStr.trim().split(/[\s,]+/).map(function(x) { return parseInt(x, 10) || 16384; });
 		while (uciWeights.length < 8) uciWeights.push(16384);
 		var curWeights = [];
 		var presetBasis = [];
@@ -1423,7 +1696,7 @@ return view.extend({
 			curWeights.push(draftW > 0 ? draftW : (queueSplit && liveW > 0 ? liveW : 4096));
 			presetBasis.push(draftW > 0 ? draftW : (queueSplit && liveW > 0 ? liveW : uciWeights[wi]));
 		}
-		var activePresetId = matchWeightPreset(presetBasis, Boolean(cfg.strict_q0));
+		var activePresetId = matchWeightPreset(presetBasis, (cfg.strict_mask != null ? Number(cfg.strict_mask) : (cfg.strict_q0 ? 1 : 0)) || 0);
 
 		var appHits = Array.isArray(st.app_hits) ? st.app_hits : [];
 		/* 优先用 mac-snap 每终端 apps[] 按应用合并；无客户端数据时回退 status.app_hits */
@@ -1433,6 +1706,7 @@ return view.extend({
 		var dsBtText = describeDsBtStatus(cfg, queueSplit);
 
 		return E('div', {}, [
+			this.renderGuideCallout(),
 			E('div', { 'class': 'zsqm-kpis' }, [
 				E('div', { 'class': 'zsqm-card' }, [
 					E('div', { 'class': 'zsqm-kpi-lbl' }, '队列调度状态'),
@@ -1461,27 +1735,36 @@ return view.extend({
 					])
 				]),
 				E('div', { 'class': 'zsqm-card' }, [
-					E('div', { 'class': 'zsqm-kpi-lbl' }, '上下行硬件整形带宽'),
+					E('div', { 'class': 'zsqm-kpi-lbl' }, '上下行硬件整形与 L4S 管道'),
 					E('div', { 'class': 'zsqm-kpi-val' },
 						rates.active ? ('↑ ' + fmtKbps(rates.ul) + ' · ↓ ' + fmtKbps(rates.dl)) : '未启用 (硬件线速)'),
 					E('div', { 'class': 'zsqm-kpi-foot' },
-						ar && ar.running
+						(ar && ar.running
 							? ('Autorate [' + (ar.state || 'hold') + '] · RTT ' + (Number(ar.rtt_ms) || 0).toFixed(1) + ' ms')
-							: ('接口 ' + (cfg.wan_phys ? (cfg.wan_dev + ' (' + cfg.wan_phys + ((cfg.wan_is_usb || /^usb/.test(cfg.wan_phys)) ? ' · 1Gbps 硬件环回' : '') + ')') : (cfg.wan_dev || '自动探测'))))
+							: ('接口 ' + (cfg.wan_phys ? (cfg.wan_dev + ' (' + cfg.wan_phys + ((cfg.wan_is_usb || /^usb/.test(cfg.wan_phys)) ? ' · 1Gbps 硬件环回' : '') + ')') : (cfg.wan_dev || '自动探测')))) +
+						(enabled && rates.dl > 0
+							? (cfg.dl_pipe_mode === 'ssch' ? ' · LAN SSCH' : (' · PLCR4095' + (cfg.ecn_ce_mark !== false ? (' L4S-ECN(' + (cfg.ecn_cir_pct || 85) + '%)') : '')))
+							: ''))
 				]),
 				E('div', { 'class': 'zsqm-card' }, [
 					E('div', { 'class': 'zsqm-kpi-lbl' }, '硬件令牌桶与终端管控'),
 					E('div', { 'class': 'zsqm-kpi-val' },
 						((st.host_limits || []).length + (st.app_limits || []).length) + ' 条硬件限速'),
 					E('div', { 'class': 'zsqm-kpi-foot' },
-						'主机限速 ' + ((st.host_limits || []).length) + ' 条 · 应用限速 ' + ((st.app_limits || []).length) + ' 条 · 在线终端 ' + ((ms.clients || []).length) + ' 台')
+						'主机限速 ' + ((st.host_limits || []).length) + ' 条 · 应用限速 ' + ((st.app_limits || []).length) + ' 条 · 在线终端 ' + ((ms.clients || []).length) + ' 台' +
+						' · 流控桶 ' + capUsed + '/' + capMax + ' (' + capPct + '%)' +
+						'')
 				])
 			]),
 
 			E('div', { 'class': 'zsqm-card', 'style': 'margin-bottom:14px;' }, [
 				E('div', { 'class': 'zsqm-sec-hd' }, [
+					E('div', {}, [
 					E('div', { 'class': 'zsqm-sec-title' },
-						queueSplit ? 'Q0–Q7 硬件队列实时负载与无损权重热调' : 'Q0–Q7 硬件队列实时负载（当前为均匀 4096 B 队列）'),
+						queueSplit ? 'Q0–Q7 硬件队列流量构成与权重热调' : 'Q0–Q7 硬件队列流量构成（当前为均匀 4096 B 队列）'),
+					E('div', { 'class': 'zsqm-muted', 'style': 'margin-top:2px;' },
+						'口径：队列累计字节（「重置计数」后归零）· 条长 = 各队列占比 · 右列为 DWRR 权重或 4096 B 上限')
+				]),
 					E('div', { 'class': 'zsqm-btn-row' }, WEIGHT_PRESETS.map(function(pr) {
 						var isActive = (activePresetId === pr.id);
 						return E('button', {
@@ -1508,7 +1791,8 @@ return view.extend({
 					var qd = qs[idx] || { flows: 0, pkts: 0, bytes: 0, weight: curWeights[idx] };
 					var b = Number(qd.bytes) || 0;
 					var pct = totalBytes > 0 ? Math.min(100, (b * 100) / totalBytes) : 0;
-					var isSp = queueSplit && (idx === 0 && cfg.strict_q0);
+					var sMask = (cfg.strict_mask != null ? Number(cfg.strict_mask) : (cfg.strict_q0 ? 1 : 0)) || 0;
+					var isSp = queueSplit && ((sMask & (1 << idx)) !== 0);
 					return E('div', { 'class': 'zsqm-qrow' }, [
 						E('div', { 'style': 'display:flex;align-items:center;gap:7px;font-weight:600;' }, [
 							E('span', { 'style': 'width:9px;height:9px;border-radius:50%;background:' + qm.color + ';display:inline-block;' }),
@@ -1534,7 +1818,8 @@ return view.extend({
 				E('div', { 'class': 'zsqm-sec-hd' }, [
 					E('div', { 'class': 'zsqm-sec-title' }, '实时 OAF 规则识别命中排行（分类 · 中文应用名称）'),
 					E('span', { 'class': 'zsqm-muted' },
-						'域名匹配 ' + (cnt.dpi_sni || 0) + ' · 七层特征匹配 ' + (cnt.dpi_sig || 0) +
+						'域名匹配 ' + (cnt.dpi_sni || 0) + ' (QUIC ' + (cnt.dpi_quic_sni || 0) + ') · 七层特征匹配 ' + (cnt.dpi_sig || 0) +
+						' · 硬件大象/PCDN降级 ' + ((Number(cnt.demotions_elephant) || 0) + (Number(cnt.demotions_retroactive) || 0)) +
 						(appRank.mode === 'merge'
 							? (' · 已合并 ' + appRank.items.length + ' 个应用 / ' + appRank.clientCount + ' 台终端')
 							: (appRank.mode === 'legacy' ? ' · 设备侧全局聚合（无终端明细）' : '')))
@@ -1564,7 +1849,8 @@ return view.extend({
 					queueSplit
 						? '当前暂无应用命中记录，产生匹配 OAF 规则的业务流量后将在此实时显示。'
 						: '当前未加载 OAF 规则或未启动流控（零内置规则模式，所有流量按五元组均匀散列至 Q0–Q7）。')
-			])
+			]),
+			this.renderGlossaryCard()
 		]);
 	},
 
@@ -1684,7 +1970,12 @@ return view.extend({
 						'type': 'button',
 						'class': 'cbi-button zsqm-btn-sm',
 						'click': function() {
-							return fs.exec('/usr/sbin/sqm-npu-ctl', ['hist-flush', '--force']).then(function(res) {
+							if (self.isReadOnly()) {
+								self.setFeedback('warn', '当前账号只有只读权限', '无法手动归档行为历史。');
+								self.refreshActiveView(true);
+								return;
+							}
+							return fs.exec('/usr/sbin/sqm-npu-ctl', self.withSession(['hist-flush', '--force'])).then(function(res) {
 								if (res && res.code !== 0)
 									throw new Error((res.stderr || res.stdout || '').trim() || ('exit ' + res.code));
 								var info = {};
@@ -1793,32 +2084,8 @@ return view.extend({
 			return '';
 		};
 
-		var devCards = [allEntry].concat(orderedClients).map(function(c) {
-			var isSel = (c.mac === self.selectedMac);
-			var tot = (Number(c.rx_bytes) || 0) + (Number(c.tx_bytes) || 0);
-			return E('div', {
-				'class': 'zsqm-dev-item' + (isSel ? ' is-selected' : ''),
-				'data-mac': c.mac,
-				'click': function() {
-					self.selectedMac = c.mac;
-					self.refreshActiveView();
-				}
-			}, [
-				E('div', { 'style': 'display:flex;justify-content:space-between;align-items:center;gap:6px;' }, [
-					E('strong', { 'style': 'font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' },
-						[c.hostname || c.ip || c.mac]),
-					renderPolicyBadge(c)
-				]),
-				E('div', { 'class': 'zsqm-muted', 'style': 'font-size:11.5px;margin-top:3px;display:flex;justify-content:space-between;gap:6px;' }, [
-					E('span', { 'style': 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' }, c.mac === 'ALL' ? c.ip : ((c.ip || 'IPv6/二层') + ' · ' + c.mac)),
-					E('strong', { 'class': 'zsqm-dev-tot', 'style': 'color:var(--zsqm-text);flex-shrink:0;' }, fmtBytes(tot))
-				]),
-				c.mac !== 'ALL' ? E('div', { 'class': 'zsqm-dev-rxtx zsqm-muted', 'style': 'font-size:11px;margin-top:2px;' },
-					'↓ ' + fmtBytes(c.rx_bytes) + ' · ↑ ' + fmtBytes(c.tx_bytes)) : ''
-			]);
-		});
-
-		var devListEl = E('div', { 'class': 'zsqm-dev-list' }, devCards);
+		var devSection = self.buildDeviceListSection(allEntry, orderedClients);
+		var devListEl = devSection.list;
 		devListEl.addEventListener('scroll', function(ev) {
 			self.devListScrollTop = ev.target.scrollTop;
 			self.devListHoldUntil = Date.now() + 2500;
@@ -1849,7 +2116,7 @@ return view.extend({
 			E('div', { 'class': 'zsqm-mac-layout' }, [
 				E('div', { 'class': 'zsqm-card' }, [
 					E('div', { 'class': 'zsqm-sec-hd' }, [
-						E('div', { 'class': 'zsqm-sec-title' }, '内网终端列表'),
+						E('div', { 'class': 'zsqm-sec-title' }, '终端设备'),
 						E('div', { 'style': 'display:flex;gap:4px;' }, [
 							E('button', {
 								'type': 'button',
@@ -1869,6 +2136,7 @@ return view.extend({
 							}, '清空今日')
 						])
 					]),
+					devSection.toolbar,
 					devListEl
 				]),
 
@@ -2019,7 +2287,7 @@ return view.extend({
 
 		var doPurge = function(args) {
 			histErrEl.style.display = 'none';
-			return fs.exec('/usr/sbin/sqm-npu-ctl', args).then(function(res) {
+			return fs.exec('/usr/sbin/sqm-npu-ctl', self.withSession(args)).then(function(res) {
 				if (res && res.code !== 0)
 					throw new Error((res.stderr || res.stdout || '').trim() || ('exit ' + res.code));
 				var info = {};
@@ -2298,7 +2566,8 @@ return view.extend({
 					return self.runCtlAndRefresh(['app-limit', 'del', tv, mv], '已解除「' + (labelText || tv) + '」的硬件限速。');
 				var args = ['app-limit', 'set', tv, mv, String(uk), String(dk)];
 				if (labelText) args.push(labelText);
-				return self.runCtlAndRefresh(args, '已对「' + (labelText || tv) + '」启用 NPU PLCR-4K 硬件限速（↑' + uk + ' / ↓' + dk + ' kbps）。');
+				return self.runCtlAndRefresh(args, '已对「' + (labelText || tv) + '」启用 NPU PLCR-4K 硬件限速（↑' + uk + ' / ↓' + dk + ' kbps）。',
+					{ kind: 'app', key: tv, mac: mv });
 			}
 		}, '保存并下发硬件限速'));
 
@@ -3322,7 +3591,7 @@ return view.extend({
 												ui.showModal('确认删除管控策略', [
 													E('div', { 'class': 'zsqm-modal-body' }, [
 														delErrEl,
-														E('p', {}, '确认删除定时管控策略「' + (sec.name || sec.mac || sid) + '」？删除后将立即同步 NPU 集合规则。')
+														E('p', {}, [ '确认删除定时管控策略「' + (sec.name || sec.mac || sid) + '」？删除后将立即同步 NPU 集合规则。' ])
 													]),
 													E('div', { 'class': 'zsqm-modal-foot button-row right' }, [ cBtn, dBtn ])
 												], 'cbi-modal', 'zsqm-modal');
@@ -3729,14 +3998,24 @@ return view.extend({
 						var dn = Math.max(0, parseInt(downIn.value, 10) || 0);
 						ui.hideModal();
 						if (scopeSel.value === 'mac' && conn.lan_ip) {
-							return self.runCtlAndRefresh(['host-limit', 'set', conn.lan_ip, String(up), String(dn)], '已下发整机硬件 MAC 限速。');
+							return self.runCtlAndRefresh(['host-limit', 'set', conn.lan_ip, String(up), String(dn)],
+						'已下发整机硬件 MAC 限速。',
+						{ kind: 'host', key: conn.lan_ip, field: 'ip' });
 						}
 						var args = ['flow-limit', 'set', scopeSel.value, conn.proto,
 							conn.lan_ip,
 							scopeSel.value === 'flow' ? String(conn.lan_port) : '0',
 							scopeSel.value === 'flow' ? conn.peer_ip : 'any',
 							String(conn.peer_port), String(up), String(dn), '1800'];
-						return self.runCtlAndRefresh(args, '已下发 NPU 硬件 PLCR 令牌桶限速。');
+						return self.runCtlAndRefresh(args, '已下发 NPU 硬件 PLCR 令牌桶限速。', {
+							kind: 'flow',
+							scope: scopeSel.value,
+							proto: conn.proto,
+							lan: conn.lan_ip,
+							lport: scopeSel.value === 'flow' ? Number(conn.lan_port || 0) : 0,
+							peer: scopeSel.value === 'flow' ? conn.peer_ip : 'any',
+							pport: Number(conn.peer_port || 0)
+						});
 					}
 				}, _('Apply Hardware Limit'))
 			])
@@ -3803,7 +4082,9 @@ return view.extend({
 						var up = Math.max(0, parseInt(upIn.value, 10) || 0);
 						var dn = Math.max(0, parseInt(downIn.value, 10) || 0);
 						ui.hideModal();
-						return self.runCtlAndRefresh(['host-limit', 'set', tgt, String(up), String(dn)], '已保存并下发整机硬件 MAC 限速。');
+						return self.runCtlAndRefresh(['host-limit', 'set', tgt, String(up), String(dn)],
+							'已保存并下发整机硬件 MAC 限速。',
+							{ kind: 'host', key: tgt });
 					}
 				}, '保存限速')
 			])
@@ -3910,6 +4191,56 @@ return view.extend({
 			});
 		}
 
+		/*
+		 * Sorting. The live flow table routinely carries 80+ rows, so
+		 * hunting for the busiest flow by eye is not workable. Clicking
+		 * a column header toggles the direction; the active header shows
+		 * an arrow so the current order is never ambiguous.
+		 */
+		var FLOW_SORT_KEYS = {
+			proto: function(c) { return String(c.proto || '').toUpperCase(); },
+			queue: function(c) { return Number(c.queue); },
+			rate: function(c) { return (Number(c.up_kbps) || 0) + (Number(c.down_kbps) || 0); },
+			bytes: function(c) { return Number(c.bytes) || 0; },
+			pps: function(c) { return Number(c.pps) || 0; }
+		};
+		var sortKey = self.connSortKey;
+		if (!FLOW_SORT_KEYS[sortKey]) sortKey = 'bytes';
+		var sortDir = (Number(self.connSortDir) < 0) ? -1 : 1;
+		var sortFn = FLOW_SORT_KEYS[sortKey];
+		conns = conns.slice().sort(function(a, b) {
+			var va = sortFn(a), vb = sortFn(b);
+			if (typeof va === 'string' || typeof vb === 'string') {
+				var sa = String(va), sb = String(vb);
+				return (sa < sb ? -1 : (sa > sb ? 1 : 0)) * sortDir;
+			}
+			return (Number(va) - Number(vb)) * sortDir;
+		});
+
+		var sortHeader = function(key, label, extraStyle) {
+			var active = (sortKey === key);
+			return E('th', {
+				'class': 'zsqm-sort-th' + (active ? ' is-sorted' : ''),
+				'style': extraStyle || null,
+				'role': 'columnheader',
+				'aria-sort': active ? (sortDir < 0 ? 'descending' : 'ascending') : 'none',
+				'title': active ? (_('点击切换升序 / 降序')) : (_('点击按此列排序')),
+				'click': function() {
+					if (self.connSortKey === key)
+						self.connSortDir = -self.connSortDir;
+					else {
+						self.connSortKey = key;
+						self.connSortDir = (key === 'proto' || key === 'queue') ? 1 : -1;
+					}
+					self.refreshActiveView(true);
+				}
+			}, [
+				E('span', { 'class': 'zsqm-sort-label' }, [label]),
+				active ? E('span', { 'class': 'zsqm-sort-arrow', 'aria-hidden': 'true' },
+					[sortDir < 0 ? '▼' : '▲']) : null
+			].filter(function(x) { return x != null; }));
+		};
+
 		var fmtDirLiveRate = function(c) {
 			var uk = Number(c.up_kbps) || 0;
 			var dk = Number(c.down_kbps) || 0;
@@ -3932,14 +4263,15 @@ return view.extend({
 			return '';
 		};
 
-		return conns.length ? E('div', { 'style': 'overflow-x:auto;' }, [
+		return conns.length ? E('div', { 'class': 'zsqm-table-wrap zsqm-flows-scroll' }, [
 			E('table', { 'class': 'zsqm-table' }, [
 				E('thead', {}, E('tr', {}, [
-					E('th', {}, _('Proto')),
+					sortHeader('proto', _('Proto')),
 					E('th', {}, _('Connection (Source → Destination)')),
-					E('th', {}, _('Queue')),
+					sortHeader('queue', _('Queue')),
 					E('th', {}, _('HW Offload')),
-					E('th', {}, _('Live Rate / Cap')),
+					sortHeader('rate', _('Live Rate / Cap')),
+					sortHeader('bytes', _('Bytes / PPS')),
 					E('th', { 'style': 'text-align:right;' }, _('Limit'))
 				])),
 				E('tbody', {}, conns.slice(0, 80).map(function(c) {
@@ -3961,9 +4293,11 @@ return view.extend({
 						E('td', {}, isHw
 							? E('span', { 'class': 'zsqm-badge zsqm-b-vip' }, [String(c.hw).toUpperCase()])
 							: E('span', { 'class': 'zsqm-muted' }, c.hw === 'ft' ? '软件快转' : '慢速观察')),
-						E('td', { 'style': 'font-variant-numeric:tabular-nums;' }, [
-							E('div', {}, fmtDirLiveRate(c) + fmtCapBadge(c)),
-							E('div', { 'class': 'zsqm-muted' }, fmtBytes(c.bytes || 0) + ' · ' + (c.pps || 0) + ' pps')
+						E('td', { 'style': 'font-variant-numeric:tabular-nums;white-space:nowrap;' },
+							[fmtDirLiveRate(c) + fmtCapBadge(c)]),
+						E('td', { 'style': 'font-variant-numeric:tabular-nums;white-space:nowrap;' }, [
+							E('div', {}, fmtBytes(c.bytes || 0)),
+							E('div', { 'class': 'zsqm-muted' }, (c.pps || 0) + ' pps')
 						]),
 						E('td', { 'style': 'text-align:right;white-space:nowrap;' }, [
 							E('button', {
@@ -4012,7 +4346,7 @@ return view.extend({
 				E('div', {}, [
 					E('div', { 'class': 'zsqm-sec-title' }, _('Live NPU & Conntrack Connections')),
 					E('div', { 'class': 'zsqm-muted' },
-						'总连接 ' + (cd.total || 0) + ' · ZCAM ' + (cd.hw_zcam || 0) + ' · SE-DDR ' + (cd.hw_ddr || 0) +
+						'总连接 ' + (cd.total || 0) + ' · ZCAM ' + (cd.hw_zcam || 0) + ' · SE-HASH ' + (cd.hw_ddr || 0) +
 						' · 硬件 PLCR 桶 ' + (cd.cap_buckets || 0) + '/' + (cd.cap_buckets_max || 2028))
 				]),
 				E('div', { 'class': 'zsqm-btn-row' }, [
@@ -4033,9 +4367,14 @@ return view.extend({
 						'type': 'button',
 						'class': 'cbi-button cbi-button-reset',
 						'click': function() {
+							if (self.isReadOnly()) {
+								self.setFeedback('warn', '当前账号只有只读权限', '无法清除硬件限速规则。');
+								self.refreshActiveView(true);
+								return;
+							}
 							return Promise.all([
-								fs.exec('/usr/sbin/sqm-npu-ctl', ['flow-limit', 'clear']),
-								fs.exec('/usr/sbin/sqm-npu-ctl', ['app-limit', 'clear'])
+								fs.exec('/usr/sbin/sqm-npu-ctl', self.withSession(['flow-limit', 'clear'])),
+								fs.exec('/usr/sbin/sqm-npu-ctl', self.withSession(['app-limit', 'clear']))
 							]).then(function() {
 								return self.runCtlAndRefresh(['host-limit', 'clear'], _('Cleared all per-flow, group, and MAC hardware rate limits.'));
 							});
@@ -4054,16 +4393,31 @@ return view.extend({
 		var joined = draft.map(String).join(' ');
 		self.weightDraft = draft;
 		self.syncFormMapField('wan_weights', joined, false, true);
-		var strictEl = (typeof document !== 'undefined')
-			? (document.getElementById('widget.cbid.sqm-npu.wan.strict_q0') ||
-			   document.querySelector('[name="cbid.sqm-npu.wan.strict_q0"]'))
+		var formMask = (self.wanSection && typeof self.wanSection.formvalue === 'function')
+			? self.wanSection.formvalue('wan', 'strict_mask')
 			: null;
-		var strict = strictEl
-			? (strictEl.checked ? '1' : '0')
-			: (uci.get('sqm-npu', 'wan', 'strict_q0') === '1' ? '1' : '0');
+		var maskEl = (formMask == null && typeof document !== 'undefined')
+			? (document.getElementById('widget.cbid.sqm-npu.wan.strict_mask') ||
+			   document.querySelector('[name="cbid.sqm-npu.wan.strict_mask"]'))
+			: null;
+		var fromForm = (formMask != null) || !!(maskEl && typeof maskEl.value === 'string');
+		var rawMask = (formMask != null)
+			? String(formMask).trim()
+			: ((maskEl && typeof maskEl.value === 'string')
+				? String(maskEl.value).trim()
+				: String(uci.get('sqm-npu', 'wan', 'strict_mask') || '').trim());
+		var strictMask = 0;
+		if (/^(?:0x[0-9a-fA-F]{1,2}|[0-9]{1,3})$/.test(rawMask)) {
+			var parsedMask = parseInt(rawMask, (rawMask.indexOf('0x') === 0 || rawMask.indexOf('0X') === 0) ? 16 : 10);
+			if (!isNaN(parsedMask) && parsedMask >= 0 && parsedMask <= 255)
+				strictMask = parsedMask;
+		}
+		if (!fromForm && strictMask === 0 && uci.get('sqm-npu', 'wan', 'strict_q0') === '1')
+			strictMask = 1;
+		var strictArg = String(strictMask);
 		var splitLive = !!(self.lastStatus && self.lastStatus.config && self.lastStatus.config.queue_split);
 		return self.runCtlAndRefresh(
-			['set-weights'].concat(joined.split(' ')).concat([strict]),
+			['set-weights'].concat(joined.split(' ')).concat([strictArg]),
 			splitLive
 				? _('Updated NPU Q0–Q7 scheduler weights without flushing hardware flows.')
 				: '已保存 Q0–Q7 队列权重配置；当前处于均匀队列状态，加载 OAF 规则并激活队列划分后自动生效。'
@@ -4081,16 +4435,176 @@ return view.extend({
 		});
 	},
 
-	runCtlAndRefresh: function(args, okMsg) {
+	/*
+	 * Runs a sqm-npu-ctl mutation and refreshes the panel afterwards.
+	 *
+	 * verifyOpts is optional. When the command reports success but the
+	 * hardware list does not actually contain the new entry, the daemon
+	 * accepted the request without programming the NPU (a stale MAC, a
+	 * full policer pool, a queue that does not exist). Reporting only
+	 * "success" there would be misleading, so the outcome is checked
+	 * against the status snapshot and a warning is raised instead.
+	 */
+	runCtlAndRefresh: function(args, okMsg, verifyOpts) {
 		var self = this;
-		return fs.exec('/usr/sbin/sqm-npu-ctl', args).then(function(res) {
+		if (self.isReadOnly()) {
+			self.setFeedback('warn', '当前账号只有只读权限', '请由管理员授予 luci-app-zte-sqm-write 访问组后再执行修改操作。');
+			self.refreshActiveView(true);
+			return Promise.resolve();
+		}
+		var action = self.describeCtlAction(args);
+		self.busyCount++;
+		self.setFeedback('info', '正在' + action + '…', '完成后将自动回读设备状态。');
+		self.refreshActiveView(true);
+		var done = function(level, title, detail) {
+			self.busyCount = Math.max(0, self.busyCount - 1);
+			self.setFeedback(level, title, detail);
+			self.refreshActiveView(true);
+		};
+		var quietToast = !!(verifyOpts && verifyOpts.quietToast);
+		var hasVerify = !!(verifyOpts && verifyOpts.kind);
+		return fs.exec('/usr/sbin/sqm-npu-ctl', self.withSession(args)).then(function(res) {
 			if (res && res.code !== 0)
 				throw new Error((res.stderr || res.stdout || '').trim() || ('exit ' + res.code));
-			if (okMsg) ui.addTimeLimitedNotification(null, E('p', {}, [okMsg]), 3000, 'notice');
-			return self.fetchPanelData();
+			return self.fetchPanelData().then(function() {
+				if (!hasVerify) {
+					if (okMsg && !quietToast) ui.addTimeLimitedNotification(null, E('p', {}, [okMsg]), 3000, 'notice');
+					done('ok', okMsg || (action + '成功'), '');
+					return;
+				}
+				var found = self.verifyCtlOutcome(verifyOpts);
+				if (found) {
+					if (okMsg && !quietToast) ui.addTimeLimitedNotification(null, E('p', {}, [okMsg]), 3000, 'notice');
+					done('ok', okMsg || (action + '成功'), '');
+					return;
+				}
+				var why = verifyOpts.notFoundMsg ||
+					_('The command succeeded but the rule is not present in the hardware list, so it did not take effect.');
+				if (!quietToast) {
+					ui.addNotification(null, E('p', {}, [
+						E('strong', {}, [_('Command reported success but the rule did not take effect.')]),
+						E('div', { 'class': 'zsqm-muted', 'style': 'margin-top:4px;' }, [why])
+					]), 'warning');
+				}
+				done('warn', '命令返回成功，但变更未在设备状态中生效', why);
+			});
 		}).catch(function(err) {
-			ui.addNotification(null, E('p', {}, ['执行操作失败：' + (err && err.message ? err.message : String(err))]), 'danger');
+			var msg = (err && err.message ? err.message : String(err));
+			if (!quietToast)
+				ui.addNotification(null, E('p', {}, ['执行操作失败：' + msg]), 'danger');
+			done('danger', action + '失败', msg);
 		});
+	},
+
+	/*
+	 * Checks a freshly written rule against the status snapshot.
+	 *
+	 * kind: 'host'  -> host_limits entry (fields: mac / ip / programmed)
+	 *       'flow'  -> flow_caps entry
+	 *       'app'   -> app_limits entry
+	 *
+	 * The daemon resolves the target to a MAC before programming it, so
+	 * a rule requested by IP has to be matched by the IP the daemon
+	 * reports back. Entries carry a "programmed" flag: a rule that is
+	 * known but not programmed did not reach the hardware.
+	 */
+	verifyCtlOutcome: function(opts) {
+		var st = this.lastStatus || {};
+		var list = null;
+		if (opts.kind === 'host')
+			list = Array.isArray(st.host_limits) ? st.host_limits : null;
+		else if (opts.kind === 'flow')
+			list = Array.isArray(st.flow_caps) ? st.flow_caps : null;
+		else if (opts.kind === 'app')
+			list = Array.isArray(st.app_limits) ? st.app_limits : null;
+		if (!list)
+			/* The daemon does not expose this list in status; the
+			 * command's own exit code is the only signal we have. */
+			return true;
+
+		var key = opts.key;
+		var matched = null;
+		if (opts.kind === 'app') {
+			var ks = String(key == null ? '' : key).trim();
+			var am = /^app:(\d+)$/i.exec(ks);
+			var cm = /^cat:(\d+)$/i.exec(ks);
+			var wantMac = String(opts.mac || '').trim().toLowerCase();
+			if (wantMac === 'any' || wantMac === '*') wantMac = '';
+			for (var ai = 0; ai < list.length; ai++) {
+				var ait = list[ai] || {};
+				var hit = false;
+				if (am)
+					hit = Number(ait.app_id) === Number(am[1]);
+				else if (cm)
+					hit = Number(ait.app_id || 0) === 0 && Number(ait.cat_id) === Number(cm[1]);
+				else if (ks) {
+					var kl = ks.toLowerCase();
+					hit = (ait.id !== undefined && String(ait.id).toLowerCase() === kl) ||
+						(ait.app_name !== undefined && String(ait.app_name).toLowerCase() === kl) ||
+						(ait.label !== undefined && String(ait.label).toLowerCase() === kl) ||
+						(ait.app_id !== undefined && String(ait.app_id) === ks);
+				}
+				if (!hit) continue;
+				if (wantMac && String(ait.mac || '').toLowerCase() !== wantMac) continue;
+				matched = ait;
+				break;
+			}
+		} else if (opts.kind === 'flow') {
+			var wantScope = opts.scope ? String(opts.scope).toLowerCase() : '';
+			var wantProto = opts.proto ? String(opts.proto).toLowerCase() : '';
+			var wantLan = opts.lan ? String(opts.lan).toLowerCase() : '';
+			var wantPeer = opts.peer ? String(opts.peer).toLowerCase() : '';
+			for (var fi = 0; fi < list.length; fi++) {
+				var fit = list[fi] || {};
+				if (wantScope && String(fit.scope || '').toLowerCase() !== wantScope) continue;
+				if (wantProto && wantProto !== 'any' && String(fit.proto || '').toLowerCase() !== wantProto) continue;
+				if (wantLan && String(fit.lan || '').toLowerCase() !== wantLan) continue;
+				if (opts.lport !== undefined && Number(fit.lport || 0) !== Number(opts.lport)) continue;
+				if (wantPeer && String(fit.peer || '').toLowerCase() !== wantPeer) continue;
+				if (opts.pport !== undefined && Number(fit.pport || 0) !== Number(opts.pport)) continue;
+				matched = fit;
+				break;
+			}
+		} else {
+			for (var i = 0; i < list.length; i++) {
+				var it = list[i] || {};
+				if (key === undefined || key === null) {
+					matched = matched || it;
+					continue;
+				}
+				if (opts.field) {
+					if (it[opts.field] !== undefined &&
+					    String(it[opts.field]).toLowerCase() === String(key).toLowerCase()) {
+						matched = it;
+						break;
+					}
+					continue;
+				}
+				if (it.mac !== undefined && String(it.mac).toLowerCase() === String(key).toLowerCase()) {
+					matched = it;
+					break;
+				}
+				if (it.ip !== undefined && it.ip && String(it.ip).toLowerCase() === String(key).toLowerCase()) {
+					matched = it;
+					break;
+				}
+				if (it.id !== undefined && String(it.id) === String(key)) {
+					matched = it;
+					break;
+				}
+				if (it.lan_ip !== undefined && String(it.lan_ip).toLowerCase() === String(key).toLowerCase()) {
+					matched = it;
+					break;
+				}
+			}
+		}
+		if (!matched)
+			return false;
+		/* A known-but-unprogrammed entry means the rule was recorded
+		 * but never reached the hardware. */
+		if (matched.programmed === false)
+			return false;
+		return true;
 	},
 
 	buildMacSnapArgs: function() {
@@ -4119,7 +4633,9 @@ return view.extend({
 			wantMac = (!fromPoll || !self.lastMacSnap);
 		}
 		var wantFlows = (reqPanel === 'flows');
-		var tasks = [self.execJson(['status'], {})];
+		var wantHistory = (reqPanel === 'audit' && !fromPoll);
+		var wantAlerts = (reqPanel === 'audit' && !fromPoll);
+		var tasks = [self.execJsonStrict(['status'])];
 		if (wantMac)
 			tasks.push(self.execJson(self.buildMacSnapArgs(), self.lastMacSnap || { clients: [], rules: [] }));
 		else
@@ -4130,24 +4646,54 @@ return view.extend({
 		else
 			tasks.push(Promise.resolve(null));
 
+		if (wantHistory)
+			tasks.push(self.execJson(['history'], self.lastHistory || { available: false, entries: [] }));
+		else
+			tasks.push(Promise.resolve(null));
+
+		if (wantAlerts)
+			tasks.push(self.execJson(['alerts'], self.lastAlerts || { available: false, entries: [] }));
+		else
+			tasks.push(Promise.resolve(null));
+
 		return Promise.all(tasks).then(function(res) {
 			if (seq !== self.panelReqSeq)
 				return;
 			if (res[0]) self.lastStatus = res[0];
-			if (wantMac && res[1]) self.lastMacSnap = res[1];
+			if (wantMac && res[1]) {
+				self.lastMacSnap = res[1];
+				self.processOnlineEvents(res[1]);
+			}
 			if (wantFlows && res[2]) self.lastConns = res[2];
+			if (wantHistory && res[3]) self.lastHistory = res[3];
+			if (wantAlerts && res[4]) self.lastAlerts = res[4];
+			self.pollError = '';
+			self.lastRefreshTs = Date.now();
 			self.refreshActiveView(true);
+		}).catch(function(err) {
+			if (seq !== self.panelReqSeq)
+				return;
+			self.pollError = (err && err.message ? err.message : String(err || '未知错误'));
+			self.lastRefreshTs = Date.now();
+			if (self.dashRoot)
+				self.refreshActiveView(true);
 		});
 	},
 
 	syncMapVisibility: function() {
-		var showMap = (this.activePanel === 'overview');
+		/*
+		 * The configuration form lives in its own panel. Keeping it out
+		 * of the overview means the monitoring view is not buried under
+		 * a long form, and the header Save / Apply actions only show up
+		 * where they actually apply.
+		 */
+		var showMap = (this.activePanel === 'config');
 		if (this.mapWrap)
 			this.mapWrap.style.display = showMap ? '' : 'none';
 		if (typeof document !== 'undefined') {
 			var actions = document.querySelector('.cbi-page-actions');
 			if (actions)
-				actions.style.display = showMap ? '' : 'none';
+				actions.style.display = (showMap && !this.isReadOnly()) ? '' : 'none';
 		}
 	},
 
@@ -4208,6 +4754,19 @@ return view.extend({
 			panelNode = this.renderRulesPanel(this.customTextRef);
 		else if (this.activePanel === 'flows')
 			panelNode = this.renderFlowsPanel();
+		else if (this.activePanel === 'audit')
+			panelNode = this.renderAuditPanel();
+		else if (this.activePanel === 'drill')
+			panelNode = this.renderDrillPanel();
+		else if (this.activePanel === 'config')
+			/* The configuration form is rendered separately (see the
+			 * mapWrap below); the stage only keeps the shared header. */
+			panelNode = E('div', { 'class': 'zsqm-config-hint' }, [
+				E('div', { 'class': 'zsqm-muted' },
+					'配置项分布在下方「核心流控与高级参数配置」表单中，共 4 个分组：基础设置、L4S 与色敏 H-QoS、动态调速 (Autorate)、高级参数。' +
+					'保存后请点击页面顶部的「保存并应用」以下发到 NPU 硬件。' +
+					'硬件流控桶上限约 2028，建议使用率低于 80%。')
+			]);
 		else
 			panelNode = this.renderOverviewPanel();
 
@@ -4224,25 +4783,42 @@ return view.extend({
 		this.syncMapVisibility();
 	},
 
+
 	render: function(data) {
 		var self = this;
 		self.lastStatus = data[1] || {};
 		self.lastMacSnap = data[2] || { clients: [], rules: [] };
+		self._devOnlineMap = null;
+		self.processOnlineEvents(self.lastMacSnap);
+		self.lastHistory = data[3] || { available: true, entries: [] };
+		self.lastAlerts = data[4] || { available: true, entries: [], unacked: 0, active: 0 };
 		self.customTextRef = { value: '', dirty: false };
 		self.netAliasMap = {};
+		self.guideDismissed = false;
+		/* Reset per-page feedback and load persisted drill snapshots. */
+		self.lastFeedback = null;
+		self.busyCount = 0;
+		self.lastRefreshTs = (data && data[1] && Object.keys(data[1]).length) ? Date.now() : 0;
+		self.pollError = '';
+		self.drillSnaps = sqmDrill.loadSnaps();
+		self.drillSelected = [];
+		self.drillSelectionInit = false;
+		self.drillForm = { scene: 'baseline', note: '' };
+		self.drillImportError = '';
 		L.resolveDefault(network.getNetworks(), []).then(function(nets) {
 			self.netAliasMap = self.buildNetAliasMap(nets);
 		});
 
 		var styleEl = E('style', {}, STYLESHEET);
-		self.dashRoot = E('div', { 'class': 'zsqm-wrap' });
+		self.dashRoot = E('div', { 'class': 'zsqm-wrap' + (self.isReadOnly() ? ' is-readonly' : '') });
 		self.refreshActiveView();
 
 		poll.add(function() {
 			if (self.pollPaused) return Promise.resolve();
 			if (typeof document !== 'undefined' && document.hidden) return Promise.resolve();
-			/* Never clobber textarea editing on Rules tab, historical date views, or active inputs inside dashboard */
-			if (self.activePanel === 'rules') return Promise.resolve();
+			/* Never clobber textarea editing on Rules tab, drill inputs/comparison
+			 * selection, historical date views, or active inputs inside dashboard */
+			if (self.activePanel === 'rules' || self.activePanel === 'drill') return Promise.resolve();
 			if (self.activePanel === 'behavior' && self.histRangeMode !== 'today') return Promise.resolve();
 			var ae = (typeof document !== 'undefined') ? document.activeElement : null;
 			if (ae && self.dashRoot && typeof self.dashRoot.contains === 'function' &&
@@ -4254,14 +4830,157 @@ return view.extend({
 
 		var m = new form.Map('sqm-npu', '', '');
 		var s = m.section(form.NamedSection, 'wan', 'wan', '核心流控与高级参数配置');
+		self.wanSection = s;
 		s.addremove = false;
 		s.anonymous = true;
 
 		s.tab('basic', '基础设置');
+		s.tab('hqos', 'L4S 与色敏 H-QoS');
 		s.tab('autorate', '动态调速 (Autorate)');
 		s.tab('advanced', '高级参数');
 
 		var o;
+
+		var validateEightInts = function(value, min, max, label, sepRe) {
+			var v = String(value == null ? '' : value).trim();
+			if (!v) return true;
+			var parts = v.split(sepRe || /[\s,]+/);
+			if (parts.length !== 8)
+				return label + ' 需要恰好 8 个整数（Q0–Q7）。';
+			for (var i = 0; i < parts.length; i++) {
+				if (!/^\d+$/.test(parts[i]))
+					return label + ' 只能包含整数。';
+				var nv = Number(parts[i]);
+				if (nv < min || nv > max)
+					return label + ' 每个值必须在 ' + min + '–' + max + ' 之间。';
+			}
+			return true;
+		};
+		var readPcqFormNumber = function(section_id, optName) {
+			var fv = s.formvalue(section_id, optName);
+			if (fv == null)
+				fv = uci.get('sqm-npu', section_id, optName);
+			var raw = String(fv == null ? '' : fv).trim();
+			if (raw === '')
+				return { valid: true, num: 0 };
+			if (!/^\d+$/.test(raw))
+				return { valid: false, num: 0 };
+			var n = Number(raw);
+			return isFinite(n) ? { valid: true, num: n } : { valid: false, num: 0 };
+		};
+		/*
+		 * Cross-field consistency checks.
+		 *
+		 * Every numeric option below already carries its own range
+		 * datatype, so each value is legal in isolation. The gaps were
+		 * the combinations: the daemon silently rewrites a contradictory
+		 * pair (e.g. autorate min_pct > max_pct becomes min_pct = max_pct)
+		 * and the operator never learns that their setting did not take
+		 * effect. These validators surface the contradiction instead.
+		 */
+		var readFormInt = function(section_id, optName, fallback) {
+			var fv = s.formvalue(section_id, optName);
+			if (fv == null)
+				fv = uci.get('sqm-npu', section_id, optName);
+			var raw = String(fv == null ? '' : fv).trim();
+			if (raw === '')
+				return fallback;
+			if (!/^-?\d+$/.test(raw))
+				return null;
+			var n = Number(raw);
+			return isFinite(n) ? n : null;
+		};
+		var crossRevalidating = false;
+		/*
+		 * Builds a validator for "this option must stay below / above
+		 * the sibling option". When the sibling still holds an older
+		 * value the pair is re-validated so both sides report.
+		 */
+		var makePairValidator = function(selfName, otherName, cmp, siblingLabel, gateOpt, gateVals) {
+			return function(section_id, value) {
+				/*
+				 * When the feature that owns this pair is disabled the
+				 * sibling still carries its last saved value, so a
+				 * cross-field check would fire on stale numbers.
+				 * Only validate while the owner is active.
+				 */
+				if (gateOpt) {
+					var gateVal = s.formvalue(section_id, gateOpt);
+					if (gateVal == null)
+						gateVal = uci.get('sqm-npu', section_id, gateOpt);
+					var accept = gateVals || ['1'];
+					var allowed = false;
+					for (var g = 0; g < accept.length; g++) {
+						if (String(gateVal) === String(accept[g])) { allowed = true; break; }
+					}
+					if (!allowed)
+						return true;
+				}
+				var raw = String(value == null ? '' : value).trim();
+				if (raw !== '' && !/^-?\d+$/.test(raw))
+					return true;
+				var mine = raw === '' ? null : Number(raw);
+				if (mine == null || !isFinite(mine))
+					return true;
+				var other = readFormInt(section_id, otherName, null);
+				if (other == null)
+					return true;
+				var bad = (cmp === 'lt') ? (mine >= other) : (mine <= other);
+				if (!bad)
+					return true;
+				var msg = (cmp === 'lt')
+					? _('"%s" must be lower than "%s"; this combination would be silently rewritten by the daemon.').format(
+						selfName, siblingLabel)
+					: _('"%s" must be higher than "%s"; this combination would be silently rewritten by the daemon.').format(
+						selfName, siblingLabel);
+				if (!crossRevalidating) {
+					var otherOpt = s.getOption(otherName);
+					if (otherOpt && typeof otherOpt.triggerValidation === 'function') {
+						crossRevalidating = true;
+						try {
+							otherOpt.triggerValidation(section_id);
+						} finally {
+							crossRevalidating = false;
+						}
+					}
+				}
+				return msg;
+			};
+		};
+		var pcqRevalidating = false;
+		var validatePcqPair = function(dir, which) {
+			return function(section_id, value) {
+				var raw = String(value == null ? '' : value).trim();
+				if (raw !== '' && !/^\d+$/.test(raw))
+					return true;
+				var v = raw === '' ? 0 : Number(raw);
+				if (!isFinite(v) || v < 0)
+					return true;
+				var otherName = (which === 'cir') ? ('pcq_' + dir + '_pir_kbps') : ('pcq_' + dir + '_cir_kbps');
+				var otherRes = readPcqFormNumber(section_id, otherName);
+				if (!otherRes.valid)
+					return true;
+				var cir = (which === 'cir') ? v : otherRes.num;
+				var pir = (which === 'pir') ? v : otherRes.num;
+				var err = true;
+				if (pir <= 0 && cir > 0)
+					err = _('Peak PIR 必须大于 0（CIR 已配置时不能将 PIR 设为 0）。');
+				else if (pir > 0 && cir > pir)
+					err = _('Guaranteed CIR 不能大于 Peak PIR。');
+				if (err === true && !pcqRevalidating) {
+					var otherOpt = s.getOption(otherName);
+					if (otherOpt && typeof otherOpt.triggerValidation === 'function') {
+						pcqRevalidating = true;
+						try {
+							otherOpt.triggerValidation(section_id);
+						} finally {
+							pcqRevalidating = false;
+						}
+					}
+				}
+				return err;
+			};
+		};
 
 		/* --- Tab 1: Basic Setup (Zero Built-in Rules, Dual-Gated Queue Split) --- */
 		o = s.taboption('basic', form.Flag, 'enabled', _('Enable SQM'),
@@ -4309,52 +5028,85 @@ return view.extend({
 			'纯 OAF 规则驱动（零内置启发式）：仅在队列划分生效时针对 OAF 匹配为 @bt/Q7 与 @bulk/Q6 的下行流量生效；硬件限速模式需填写上方「下载限速 > 0」。');
 		o.value('auto',     '三阶智能硬件限速（推荐：闲时 BT 满速，高优活跃时自动压制 Q7/Q6）');
 		o.value('police',   '恒定硬件令牌桶限速（始终按比例限制下行 Q7 BT / Q6 Bulk 共享上限）');
-		o.value('software', '仅下行 BT 回退软件队列（上行硬件直通，下行由软件队列控速）');
 		o.value('off',      '关闭下行共享压制（仅靠硬件 Q0–Q7 DWRR 权重调度）');
+		/* "software" takes the downstream BT rules out of the NPU: it is no
+		 * longer offered, only shown (as non-hardware) for configs that have it. */
+		if (isDsBtSoftware(uci.get('sqm-npu', 'wan', 'ds_bt_mode')))
+			o.value(uci.get('sqm-npu', 'wan', 'ds_bt_mode'), _('[Not hardware] Downstream BT in a CPU software queue (legacy setting, not recommended)'));
 		o.default = 'auto';
+		self.dsBtOption = o;
 
 		/* --- Tab 2: Autorate --- */
 		o = s.taboption('autorate', form.Flag, 'autorate', _('Enable Load-Aware NPU Autorate'),
-			'读取 32M SE-DDR 队列水位与 ICMP 延迟增量动态伸缩上下行硬件整形器；空闲时自动进入 5 秒零开销休眠。');
+			'读取 NPU USCH/SSCH 硬件 RED 队列水位与 ICMP 延迟增量动态伸缩上下行硬件整形器；空闲时自动进入 5 秒零开销休眠。');
 		o.default = '0';
 
 		o = s.taboption('autorate', form.Value, 'autorate_reflectors', _('Autorate ping reflectors'));
 		o.default = '223.5.5.5 119.29.29.29 114.114.114.114';
 		o.depends('autorate', '1');
+		/* A malformed reflector list is dropped by the daemon and it then
+		 * falls back to the built-in defaults, so the operator's own
+		 * probes would silently stop being used. */
+		o.validate = function(section_id, value) {
+			var v = String(value == null ? '' : value).trim();
+			if (!v) return true;
+			var parts = v.split(/[\s,;]+/).filter(function(x) { return !!x; });
+			if (!parts.length)
+				return _('At least one IPv4 address is required for the latency probes.');
+			for (var i = 0; i < parts.length; i++) {
+				var segs = parts[i].split('.');
+				var ok = segs.length === 4;
+				for (var k = 0; ok && k < 4; k++)
+					ok = /^\d{1,3}$/.test(segs[k]) && Number(segs[k]) <= 255;
+				if (!ok)
+					return _('Latency probe "%s" is not a valid IPv4 address.').format(parts[i]);
+			}
+			return true;
+		};
 
 		o = s.taboption('autorate', form.Value, 'autorate_inc_ms', _('Safe latency delta ceiling (ms)'));
 		o.datatype = 'range(1,100)';
 		o.default = '5';
 		o.depends('autorate', '1');
+		/* The daemon raises the shaper only once the delta reaches dec_ms
+		 * and stops at inc_ms. If dec_ms >= inc_ms the two thresholds
+		 * collapse and the band disappears without any notice. */
+		o.validate = makePairValidator(_('Safe latency delta ceiling (ms)'), 'autorate_dec_ms', 'lt',
+			_('Congestion latency delta floor (ms)'), 'autorate');
 
 		o = s.taboption('autorate', form.Value, 'autorate_dec_ms', _('Congestion latency delta floor (ms)'));
 		o.datatype = 'range(3,250)';
 		o.default = '12';
 		o.depends('autorate', '1');
+		o.validate = makePairValidator(_('Congestion latency delta floor (ms)'), 'autorate_inc_ms', 'gt',
+			_('Safe latency delta ceiling (ms)'), 'autorate');
 
 		o = s.taboption('autorate', form.Value, 'autorate_min_pct', _('Minimum shaper bound (% of base rate)'));
 		o.datatype = 'range(15,95)';
 		o.default = '35';
 		o.depends('autorate', '1');
+		o.validate = makePairValidator(_('Minimum shaper bound (%)'), 'autorate_max_pct', 'lt',
+			_('Maximum shaper bound (%)'), 'autorate');
 
 		o = s.taboption('autorate', form.Value, 'autorate_max_pct', _('Maximum shaper bound (% of base rate)'));
 		o.datatype = 'range(80,120)';
 		o.default = '105';
 		o.depends('autorate', '1');
-
-		/* --- Tab 3: Advanced Parameters --- */
-		o = s.taboption('advanced', form.Flag, 'strict_q0', _('Enable Q0 Strict Priority (SP) scheduler'),
-			'仅在加载 OAF 规则并激活队列划分时生效。');
-		o.default = '0';
+		o.validate = makePairValidator(_('Maximum shaper bound (%)'), 'autorate_min_pct', 'gt',
+			_('Minimum shaper bound (%)'), 'autorate');
 
 		o = s.taboption('advanced', form.Value, 'q0_cap_percent', _('Q0 control queue safety cap (%)'),
-			'队列划分生效时防止异常 Q0 流量饿死 Q1–Q7 队列。');
-		o.datatype = 'range(5,80)';
+			'队列划分生效时防止异常 Q0 流量饿死 Q1–Q7 队列。守护进程接受 0–100（0 表示不设上限）；' +
+			'这里放宽到与后端一致的 0–100，避免存量配置（例如 100）一进页面就被判为非法。');
+		o.datatype = 'range(0,100)';
 		o.default = '25';
 
 		o = s.taboption('advanced', form.Value, 'wan_weights', _('WAN Q0–Q7 DWRR weights'),
 			'8 个空格分隔整数（范围 1–262143，仅在加载 OAF 规则划分队列后下发硬件；未划分时固定为 4096 均匀量子）。');
 		o.default = '245760 65536 65536 16384 16384 16384 4096 1536';
+		o.validate = function(section_id, value) {
+			return validateEightInts(value, 1, 262143, 'WAN Q0–Q7 DWRR weights', /[\s,]+/);
+		};
 
 		o = s.taboption('advanced', form.Value, 'ds_bt_percent', _('Downstream Q7 BT shared cap (%)'),
 			'下行 Q7 (@bt/@q7) 共享硬件令牌桶占总下行带宽的百分比（10–95%，需设置「下载限速 > 0」）。');
@@ -4362,6 +5114,12 @@ return view.extend({
 		o.default = '65';
 		o.depends('ds_bt_mode', 'auto');
 		o.depends('ds_bt_mode', 'police');
+		/* Q7 (BT) and Q6 (Bulk) both draw from the same downstream shared
+		 * pool. When the BT cap reaches or exceeds the Bulk cap the bulk
+		 * traffic is squeezed out first, which is almost never what the
+		 * operator intended when they raised one of the two. */
+		o.validate = makePairValidator(_('Downstream Q7 BT shared cap (%)'), 'ds_bulk_percent', 'lt',
+			_('Downstream Q6 Bulk CDN shared cap (%)'), 'ds_bt_mode', ['auto', 'police']);
 
 		o = s.taboption('advanced', form.Value, 'ds_bulk_percent', _('Downstream Q6 Bulk CDN shared cap (%)'),
 			'下行 Q6 (@bulk/@q6) 大包下载共享硬件令牌桶占总下行带宽的百分比（20–98%，三阶智能模式下仅在重度高优负载时触发）。');
@@ -4369,6 +5127,8 @@ return view.extend({
 		o.default = '85';
 		o.depends('ds_bt_mode', 'auto');
 		o.depends('ds_bt_mode', 'police');
+		o.validate = makePairValidator(_('Downstream Q6 Bulk CDN shared cap (%)'), 'ds_bt_percent', 'gt',
+			_('Downstream Q7 BT shared cap (%)'), 'ds_bt_mode', ['auto', 'police']);
 
 		o = s.taboption('advanced', form.ListValue, 'trust_dscp', _('LAN DSCP trust policy'),
 			'默认关闭以保持严格零内置规则；开启后仅在队列划分生效且未命中 OAF 规则时参考内网终端 DSCP（EF/CS6→Q0、CS5/AF4→Q1、CS4/AF3→Q2、AF1→Q6、CS1/LE→Q7）。');
@@ -4377,12 +5137,137 @@ return view.extend({
 		o.value('2', '信任全部内网设备 DSCP（OAF 规则始终优先）');
 		o.default = '0';
 
+		/* --- Tab 2: L4S Zero-Loss ECN & Color-Aware H-QoS (v6.1) --- */
+		o = s.taboption('hqos', form.ListValue, 'dl_pipe_mode', _('WAN Downstream Shaping Pipeline'),
+			'PLCR 4095 独立下行根管道仅对 WAN 入向流量控速与 L4S 打标，彻底释放 2.5G 内网 LAN ↔ Wi-Fi / NAS 线速互访。');
+		o.value('plcr', 'PLCR 4095 独立 WAN 下行管道（推荐：释放 2.5G 内网满速 + 支持 L4S ECN）');
+		o.value('ssch', '传统 LAN 端口 SSCH 整形器（兼容回退模式）');
+		o.default = 'plcr';
+
+		o = s.taboption('hqos', form.Flag, 'ecn_ce_mark', _('Enable Hardware Zero-Loss L4S ECN CE Marking'),
+			'当速率处于 CIR 与 PIR 之间（PLCR Yellow）时，NPU 微码对支持 ECN (ECT0/ECT1) 的 IPv4/IPv6 报文原地改写 CE (0b11) 并增量修正校验和，实现零丢包降窗。');
+		o.default = '1';
+		o.depends('dl_pipe_mode', 'plcr');
+
+		o = s.taboption('hqos', form.Value, 'ecn_cir_pct', _('L4S ECN Marking Threshold CIR (% of Download PIR)'),
+			'下行流量超过该承诺比例（CIR）进入 Yellow 区间即触发硬件零丢包 ECN CE 打标；超过 100% PIR（Red）才执行尾丢包。');
+		o.datatype = 'range(50,100)';
+		o.default = '85';
+		o.depends({ dl_pipe_mode: 'plcr', ecn_ce_mark: '1' });
+
+		o = s.taboption('hqos', form.Value, 'pcq_down_cir_kbps', _('Per-Client H-QoS Downlink Guaranteed CIR (kbit/s)'),
+			'单终端第一级色敏令牌桶（0x53540000）下行保底带宽 CIR；需 ≤ PIR（填 0 表示按下行 PIR 单速限速，仅 PIR=0 才关闭动态单终端桶）。');
+		o.datatype = 'range(0,10000000)';
+		o.default = '0';
+		o.validate = validatePcqPair('down', 'cir');
+
+		o = s.taboption('hqos', form.Value, 'pcq_down_pir_kbps', _('Per-Client H-QoS Downlink Peak PIR (kbit/s)'),
+			'单终端空闲借用峰值下行上限 PIR（填 0 关闭动态单终端下行限速；配置 CIR 时必须 ≥ CIR 且 > 0）。');
+		o.datatype = 'range(0,10000000)';
+		o.default = '0';
+		o.validate = validatePcqPair('down', 'pir');
+
+		o = s.taboption('hqos', form.Value, 'pcq_up_cir_kbps', _('Per-Client H-QoS Uplink Guaranteed CIR (kbit/s)'),
+			'单终端第一级色敏令牌桶上行保底带宽 CIR（需 ≤ PIR；填 0 表示等同于上行 PIR）。');
+		o.datatype = 'range(0,10000000)';
+		o.default = '0';
+		o.validate = validatePcqPair('up', 'cir');
+
+		o = s.taboption('hqos', form.Value, 'pcq_up_pir_kbps', _('Per-Client H-QoS Uplink Peak PIR (kbit/s)'),
+			'单终端上行峰值带宽上限 PIR（填 0 关闭动态单终端上行限速；配置 CIR 时必须 ≥ CIR 且 > 0）。');
+		o.datatype = 'range(0,10000000)';
+		o.default = '0';
+		o.validate = validatePcqPair('up', 'pir');
+
+		o = s.taboption('hqos', form.Value, 'strict_mask', _('Multi-Queue Strict Priority Bitmap (strict_mask)'),
+			'8 位硬件 SP 队列掩码（0=全 DWRR，1=仅 Q0 SP，3=Q0+Q1 双 SP 语音/EF，7=Q0–Q2 实时优先；支持 0–255 整数）。');
+		o.value('0', '0 — 全部 Q0–Q7 使用 DWRR 权重调度');
+		o.value('1', '1 (0x01) — 仅 Q0 控制队列绝对优先 (SP)');
+		o.value('3', '3 (0x03) — Q0 控制 + Q1 游戏/VoIP 双队列绝对优先 (SP)');
+		o.value('7', '7 (0x07) — Q0–Q2 实时/会议三队列绝对优先 (SP)');
+		o.datatype = 'range(0,255)';
+		o.default = '0';
+		o.optional = false;
+		o.rmempty = false;
+		o.cfgvalue = function(section_id) {
+			var sm = uci.get('sqm-npu', section_id, 'strict_mask');
+			var raw = sm == null ? '' : String(sm).trim();
+			var parsed = 0;
+			if (/^(?:0x[0-9a-fA-F]{1,2}|[0-9]{1,3})$/.test(raw)) {
+				var v = parseInt(raw, (raw.indexOf('0x') === 0 || raw.indexOf('0X') === 0) ? 16 : 10);
+				if (!isNaN(v) && v >= 0 && v <= 255)
+					parsed = v;
+			}
+			if (parsed > 0)
+				return String(parsed);
+			return uci.get('sqm-npu', section_id, 'strict_q0') === '1' ? '1' : '0';
+		};
+		o.write = function(section_id, formvalue) {
+			var v = String(formvalue == null ? '' : formvalue).trim();
+			if (v === '')
+				v = '0';
+			uci.set('sqm-npu', section_id, 'strict_mask', v);
+			uci.unset('sqm-npu', section_id, 'strict_q0');
+		};
+
+		o = s.taboption('hqos', form.Value, 'wan_q_caps_pct', _('Per-Queue Uplink Shaper Caps Q0–Q7 (% CSV)'),
+			'可选：8 个空格分隔百分比（0–100，如 "25 40 0 0 0 0 80 50"），分别限制 WAN 上行 Q0–Q7 单队列最大带宽占比（0 表示不限该队列，留空仅使用高级参数中的 Q0 上限）。');
+		o.optional = true;
+		o.validate = function(section_id, value) {
+			var v = String(value || '').trim();
+			if (!v) return true;
+			var parts = v.split(/[\s,;]+/);
+			if (parts.length > 8) return _('At most 8 queue percentage values (Q0–Q7) are allowed.');
+			for (var i = 0; i < parts.length; i++) {
+				if (!/^\d+$/.test(parts[i]) || Number(parts[i]) > 100)
+					return _('Each queue cap percentage must be an integer between 0 and 100.');
+			}
+			return true;
+		};
+
+		o = s.taboption('hqos', form.Flag, 'pon_secsch_enable', _('Enable PON Stage-2 T-CONT SECSCH Scheduler'),
+			'仅在 GPON/XG-PON/XGS-PON/10G-EPON 光口上联下生效（电口/USB WAN 自动忽略），激活硬件 0x28340 二级 SP+WRR 光口调度。');
+		o.default = '0';
+
+		o = s.taboption('hqos', form.Value, 'pon_sp_qmask', _('PON SECSCH SP Queue Mask'),
+			'光口二级调度 SP 队列位图（如 0x03 表示 T-CONT 内 Q0+Q1 严格优先，其余队列自动归入正交 WRR 组）。');
+		o.value('0x01', '0x01 — 仅 Q0 严格优先');
+		o.value('0x03', '0x03 — Q0 + Q1 双队列严格优先（推荐）');
+		o.value('0x07', '0x07 — Q0–Q2 三队列严格优先');
+		o.default = '0x03';
+		o.depends('pon_secsch_enable', '1');
+		/* The daemon parses this mask with strtoul(); a malformed value
+		 * ends up as 0 and silently turns the PON stage-2 scheduler into
+		 * plain WRR without telling the operator. */
+		o.validate = function(section_id, value) {
+			var v = String(value == null ? '' : value).trim();
+			if (!v) return true;
+			var n;
+			if (/^0[xX][0-9a-fA-F]+$/.test(v))
+				n = parseInt(v, 16);
+			else if (/^\d+$/.test(v))
+				n = parseInt(v, 10);
+			else
+				return _('PON SECSCH SP queue mask must be a hexadecimal value (for example 0x03).');
+			if (!isFinite(n) || n < 0 || n > 255)
+				return _('PON SECSCH SP queue mask must be between 0x00 and 0xFF.');
+			return true;
+		};
+
+		o = s.taboption('hqos', form.Value, 'pon_wrr_weights', _('PON SECSCH WRR Weights (Q0–Q7)'),
+			'8 个空格分隔整数（范围 0–127；SP 掩码命中的队列自动置 0，非 SP 队列自动保底 ≥1）。');
+		o.default = '0 0 64 32 16 16 8 4';
+		o.depends('pon_secsch_enable', '1');
+		o.validate = function(section_id, value) {
+			return validateEightInts(value, 0, 127, 'PON SECSCH WRR weights', /[\s,;]+/);
+		};
+
 		o = s.taboption('advanced', form.Flag, 'wash_dscp_up', _('Hardware Egress DSCP Wash (WAN Upload → CS0)'),
-			'通过 NPU 硬件流表零开销将上行 WAN 出口 DSCP 清零为 CS0（自动跳过 ECN 流与白名单设备，均衡模式下亦可生效）。');
+			'通过 NPU 12 点位 6-bit 硬件微码零开销将上行高 6 位 DSCP 清零为 CS0，原生无损保留低 2 位 ECN (ECT/CE) 拥塞标记。');
 		o.default = '0';
 
 		o = s.taboption('advanced', form.Flag, 'wash_dscp_down', _('Hardware Ingress DSCP Wash (WAN Download → CS0)'),
-			'通过 NPU 硬件流表零开销将下行入内网 DSCP 清零为 CS0（自动跳过 ECN 流与白名单设备，防止运营商脏 DSCP 干扰内网 Wi-Fi WMM）。');
+			'通过 NPU 12 点位 6-bit 硬件微码零开销将下行高 6 位 DSCP 清零为 CS0，防止脏 DSCP 干扰 Wi-Fi WMM 且无损保留 L4S ECN CE 标记。');
 		o.default = '0';
 
 		o = s.taboption('advanced', form.Flag, 'enable_oaf_db', '启用外部编译规则库 (/etc/sqm-npu/oaf.db)',
@@ -4425,7 +5310,7 @@ return view.extend({
 		return m.render().then(function(mapNode) {
 			self.mapWrap = E('div', {
 				'class': 'zsqm-overview-map-wrap',
-				'style': self.activePanel === 'overview' ? '' : 'display:none;'
+				'style': self.activePanel === 'config' ? '' : 'display:none;'
 			}, [mapNode]);
 			if (typeof requestAnimationFrame === 'function')
 				requestAnimationFrame(function() { self.syncMapVisibility(); });
@@ -4433,28 +5318,106 @@ return view.extend({
 		});
 	},
 
+	/* Asked before anything is staged: a cancelled save leaves no pending
+	 * change behind that the header "Apply" could still push out. */
+	confirmDsBtMode: function() {
+		var opt = this.dsBtOption, v;
+
+		try {
+			v = (opt && typeof opt.formvalue === 'function') ? opt.formvalue('wan') : null;
+		} catch (e) {
+			v = null;
+		}
+		if (v == null)
+			v = uci.get('sqm-npu', 'wan', 'ds_bt_mode');
+		if (!isDsBtSoftware(v))
+			return Promise.resolve(true);
+
+		return new Promise(function(resolve) {
+			ui.showModal(_('Confirm software queue'), [
+				E('p', {}, [_('Downstream BT suppression is set to the software queue: downstream BT traffic leaves the NPU and is shaped by the CPU. Keep this non-hardware setting?')]),
+				E('div', { 'class': 'right' }, [
+					E('button', {
+						'type': 'button',
+						'class': 'btn',
+						'click': function() {
+							ui.hideModal();
+							resolve(false);
+						}
+					}, [_('Cancel')]),
+					' ',
+					E('button', {
+						'type': 'button',
+						'class': 'btn cbi-button-action',
+						'click': function() {
+							ui.hideModal();
+							resolve(true);
+						}
+					}, [_('Keep software queue')])
+				])
+			], 'cbi-modal');
+		});
+	},
+
+	handleSave: function(ev) {
+		var self = this;
+		return this.confirmDsBtMode().then(function(ok) {
+			if (!ok) {
+				var err = new Error(_('Not applied: choose a hardware downstream BT mode first.'));
+				err.dsBtCancelled = true;
+				return Promise.reject(err);
+			}
+			return self.super('handleSave', [ev]);
+		});
+	},
+
 	handleSaveApply: function(ev, mode) {
 		var self = this;
-		self.weightDraft = null;
+		if (self.isReadOnly()) {
+			self.setFeedback('warn', '当前账号只有只读权限', '无法保存并应用 SQM 配置。');
+			self.refreshActiveView(true);
+			return Promise.resolve();
+		}
+		self.busyCount++;
+		self.setFeedback('info', '正在保存并应用 NPU 配置…', '校验配置、写入 UCI 并下发到硬件，随后自动回读状态。');
+		self.refreshActiveView(true);
+		var done = function(level, title, detail) {
+			self.busyCount = Math.max(0, self.busyCount - 1);
+			self.setFeedback(level, title, detail);
+			self.refreshActiveView(true);
+		};
 		return this.handleSave(ev).then(function() {
+			self.weightDraft = null;
 			if (uci.get('sqm-npu', 'wan', 'oaf_mode') != null)
 				uci.unset('sqm-npu', 'wan', 'oaf_mode');
 			if (uci.get('sqm-npu', 'wan', 'enable_oaf_sigs') != null)
 				uci.unset('sqm-npu', 'wan', 'enable_oaf_sigs');
 			return self.commitSqmUci();
 		}).then(function() {
-			return fs.exec('/usr/sbin/sqm-npu-ctl', ['apply']);
+			return fs.exec('/usr/sbin/sqm-npu-ctl', self.withSession(['apply']));
 		}).then(function(res) {
 			if (res && res.code !== 0) {
+				var msg = (res.stderr || res.stdout || '').trim() || ('code ' + res.code);
 				ui.addNotification(null, E('p', {},
-					['配置已保存，但应用硬件流控策略返回异常：' + ((res.stderr || res.stdout || '').trim() || ('code ' + res.code))]), 'warning');
+					['配置已保存，但应用硬件流控策略返回异常：' + msg]), 'warning');
+				self.busyCount = Math.max(0, self.busyCount - 1);
+				self.setFeedback('warn', '配置已保存，但应用硬件流控策略返回异常', msg);
 			} else {
 				ui.addTimeLimitedNotification(null, E('p', {}, ['已保存并应用 NPU 硬件流控配置。']), 3000, 'notice');
+				self.busyCount = Math.max(0, self.busyCount - 1);
+				self.setFeedback('ok', '已保存并应用 NPU 硬件流控配置', '');
 			}
 			return self.fetchPanelData();
 		}).catch(function(err) {
+			if (err && err.dsBtCancelled) {
+				ui.addNotification(null, E('p', {}, [err.message]), 'warning');
+				done('warn', '未应用：请先选择硬件下行 BT 模式', err.message || '');
+				return;
+			}
+			var msg = (err && err.message ? err.message : String(err));
 			ui.addNotification(null, E('p', {},
-				['保存或应用配置失败：' + (err && err.message ? err.message : String(err))]), 'danger');
+				['保存或应用配置失败：' + msg]), 'danger');
+			done('danger', '保存或应用配置失败', msg);
 		});
 	}
-});
+}));

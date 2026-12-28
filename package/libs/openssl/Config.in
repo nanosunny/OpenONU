@@ -296,6 +296,14 @@ config OPENSSL_ENGINE_BUILTIN_DEVCRYPTO
 		https://openwrt.org/docs/techref/hardware/cryptographic.hardware.accelerators
 		for information on how to configure the engine.
 
+config OPENSSL_ENGINE_BUILTIN_DEVCRYPTO_KMOD
+	bool
+	default y if OPENSSL_ENGINE_BUILTIN_DEVCRYPTO && !TARGET_zte_zx279133
+
+config OPENSSL_ENGINE_DEVCRYPTO_KMOD
+	bool
+	default y if PACKAGE_libopenssl-devcrypto && !TARGET_zte_zx279133
+
 config OPENSSL_ENGINE_BUILTIN_PADLOCK
 	bool
 	prompt "VIA Padlock Acceleration support engine"

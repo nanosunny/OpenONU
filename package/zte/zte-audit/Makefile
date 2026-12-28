@@ -4,7 +4,7 @@ include $(INCLUDE_DIR)/kernel.mk
 
 PKG_NAME:=zte-audit
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=2
+PKG_RELEASE:=10
 PKG_FILE_DEPENDS:=$(CURDIR)/src $(CURDIR)/files
 PKG_LICENSE:=GPL-2.0-only
 
@@ -29,7 +29,7 @@ define Package/zte-audit/conffiles
 /etc/config/zte_audit
 endef
 
-TARGET_CFLAGS += -std=gnu11 -Wall -Wextra -Os -ffunction-sections -fdata-sections
+TARGET_CFLAGS += -std=gnu11 -Wall -Wextra -Werror -Os -ffunction-sections -fdata-sections
 TARGET_CPPFLAGS += -I$(PKG_BUILD_DIR)/include
 TARGET_LDFLAGS += -Wl,--gc-sections
 

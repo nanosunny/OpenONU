@@ -1,0 +1,342 @@
+name: Build OpenONU Broadcom BCM685xx (Linux 7.4 FIT .itb + U-Boot + Tools)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: build-bcm685xx-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build BCM685xx Firmware, U-Boot & Tools (Linux 7.4)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Free disk space on runner
+        run: |
+          df -h
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Install build dependencies (OpenWrt + Clang/LLVM/LLD + BTF + U-Boot)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang llvm lld dwarves flex bison g++ gawk gettext git \
+            libncurses-dev libssl-dev libelf-dev libdw-dev libzstd-dev zlib1g-dev \
+            python3-dev python3-setuptools python3-pyelftools swig rsync unzip \
+            wget curl file time xsltproc zstd xz-utils cmake ninja-build pkg-config \
+            cpio bc kmod libgnutls28-dev uuid-dev device-tree-compiler \
+            gcc-aarch64-linux-gnu
+          clang --version
+          ld.lld --version
+          pahole --version
+
+      - name: Setup Rust stable toolchain (edition 2024 + aarch64-unknown-linux-musl)
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-unknown-linux-musl
+          rustc --version
+          cargo --version
+
+      - name: Build and test bcm685xx-factory & bcm685xx-migration-tools (pure-source Rust)
+        run: |
+          ./scripts/build-bcm685xx-companions.sh \
+            --mode rust \
+            --out "$GITHUB_WORKSPACE/companions_out" \
+            --workdir "/tmp/bcm685xx-companions"
+          # Bake static aarch64 bcm685xx-factory directly into the router rootfs (/usr/sbin/bcm685xx-factory)
+          install -Dm0755 \
+            "$GITHUB_WORKSPACE/companions_out/bcm685xx-factory-aarch64-static" \
+            "$GITHUB_WORKSPACE/files/usr/sbin/bcm685xx-factory"
+          ls -lh "$GITHUB_WORKSPACE/companions_out" "$GITHUB_WORKSPACE/files/usr/sbin/bcm685xx-factory"
+
+      - name: Update, patch, and install feeds
+        run: |
+          ./scripts/feeds update -a
+          python3 scripts/patch-feeds.py --strict
+          ./scripts/feeds update -i
+          ./scripts/feeds install -a
+          # Prevent rust/host bootstrap panic when CI=true on GitHub Actions
+          if [ -f feeds/packages/lang/rust/Makefile ]; then
+            sed -i 's/download-ci-llvm=true/download-ci-llvm=if-unchanged/g' feeds/packages/lang/rust/Makefile
+          fi
+
+      - name: Configure Broadcom BCM685xx (Tianyi TEWA-1108V 2.5G, Linux 7.4)
+        run: |
+          cp configs/bcm685xx.config .config
+          make defconfig
+
+          # Hard assertions before spending build time
+          assert_cfg() { grep -q "^$1$" .config || { echo "MISSING CONFIG: $1"; grep "${1%%=*}" .config || true; exit 1; }; }
+          assert_cfg 'CONFIG_TARGET_bcmbca=y'
+          assert_cfg 'CONFIG_TARGET_bcmbca_generic=y'
+          assert_cfg 'CONFIG_TARGET_bcmbca_generic_DEVICE_tianyi_tewa_1108v=y'
+          assert_cfg 'CONFIG_LINUX_7_4=y'
+          assert_cfg 'CONFIG_USES_SEPARATE_INITRAMFS=y'
+          assert_cfg 'CONFIG_TARGET_ROOTFS_INITRAMFS=y'
+          assert_cfg 'CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE=y'
+          assert_cfg 'CONFIG_TARGET_INITRAMFS_COMPRESSION_XZ=y'
+          assert_cfg 'CONFIG_KERNEL_DEBUG_INFO_BTF=y'
+          assert_cfg 'CONFIG_PACKAGE_dae=y'
+          assert_cfg 'CONFIG_PACKAGE_honk=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-lib-daeuniverse=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-dae=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-honk=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-fullcone=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-bridge=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-offload=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-tproxy=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-socket=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nf-tproxy=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nft-queue=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-nfnetlink-queue=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-tun=y'
+          assert_cfg 'CONFIG_PACKAGE_tailscale=y'
+          assert_cfg 'CONFIG_PACKAGE_dnsmasq-full=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-bcm6856-sys=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-bcm6856-rnr-offload=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm6856-rnr-offload=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm6856-rnr=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-bcm6856-pon=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm6856-pon=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm6856-pon=y'
+          assert_cfg 'CONFIG_PACKAGE_kmod-bcm6856-fxs=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm6856-fxs-tools=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm6856-fxs-sip=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm6856-fxs-h248=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm6856-fxs=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm685xx-iptv-msd=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm685xx-iptv-m2u-joiner=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm685xx-mwan-tcn=y'
+          assert_cfg 'CONFIG_PACKAGE_bcm685xx-fault-logd=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-lib-bcm685xx-ui=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm685xx-oc=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm685xx-qos=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm685xx-multiwan=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm685xx-iptv=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm685xx-pon-bridge=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm685xx-client-stats=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-app-bcm685xx-status-temp=y'
+          assert_cfg 'CONFIG_PACKAGE_luci-theme-openonu=y'
+          assert_cfg 'CONFIG_PACKAGE_samba4-server=y'
+
+          echo "=== Verified BCM685xx enabled packages ==="
+          grep -E '^(CONFIG_LINUX_7_4|CONFIG_TARGET_bcmbca|CONFIG_PACKAGE_(kmod-)?bcm685|CONFIG_PACKAGE_luci-(app|i18n|lib)-bcm685|CONFIG_PACKAGE_(dae|honk|tailscale|luci-theme-openonu)=)' .config || true
+
+      - name: Download source packages
+        run: |
+          make download -j8 || make download -j1 V=s
+          find dl -size -1024c -exec ls -l {} \;
+
+      - name: Compile OpenONU BCM685xx firmware (Linux 7.4)
+        run: |
+          env -u CI -u GITHUB_ACTIONS make -j$(nproc) || env -u CI -u GITHUB_ACTIONS make -j1 V=s
+          df -h
+
+      - name: Build and verify bcm685xx-uboot (U-Boot 2026.07 tewa_1108v_defconfig)
+        run: |
+          ./scripts/build-bcm685xx-companions.sh \
+            --mode uboot \
+            --out "$GITHUB_WORKSPACE/companions_out" \
+            --workdir "/tmp/bcm685xx-companions"
+
+      - name: Collect and verify FIT .itb images, U-Boot & tools (memory-window & driver gate)
+        run: |
+          mkdir -p release_out
+          find "bin/targets/bcmbca/generic" -maxdepth 1 -type f -name '*.itb' -exec cp -v {} release_out/ \;
+          cp -v "$GITHUB_WORKSPACE/companions_out"/* release_out/
+          ls -lh release_out/
+
+          # Verify expected firmware images & companion binaries exist
+          SYSUP=$(ls -1 release_out/*tianyi_tewa_1108v-squashfs-sysupgrade.itb 2>/dev/null | head -n 1)
+          RECOV=$(ls -1 release_out/*tianyi_tewa_1108v-initramfs-recovery.itb 2>/dev/null | head -n 1)
+          test -f "$SYSUP"
+          test -f "$RECOV"
+          test -f release_out/openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin
+          test -f release_out/bcm685xx-factory-aarch64-static
+          test -f release_out/bcm685xx-factory-x86_64-linux
+          test -f release_out/bcm685xx-migration-tools-aarch64-static
+
+          # Verify key binaries & kmods were baked into rootfs
+          ROOTFS_DIR=$(find build_dir/target-aarch64_* -maxdepth 1 -type d -name 'root-bcmbca' | head -n 1)
+          test -d "$ROOTFS_DIR"
+          for rel in \
+            usr/sbin/bcm685xx-factory \
+            usr/sbin/bcm6856-omcid \
+            usr/sbin/bcm6856-rnr-ctl \
+            usr/sbin/bcm685xx-fault-logd \
+            usr/bin/fxs-sipd \
+            usr/bin/fxs-h248d \
+            usr/bin/dae \
+            usr/bin/honk-core \
+            lib/firmware/bcm6856/rnr_host_bridge.bin \
+            lib/firmware/bcm6856/rnr_natc_fastpath.bin; do
+            test -f "$ROOTFS_DIR/$rel" || { echo "MISSING IN ROOTFS: $rel"; exit 1; }
+          done
+          for ko in bcm6856_sys.ko bcm6856_natc.ko bcm6856_pon.ko bcm6856-fxs.ko; do
+            find "$ROOTFS_DIR/lib/modules" -name "$ko" | grep -q . || { echo "MISSING KMOD IN ROOTFS: $ko"; exit 1; }
+          done
+
+          # Hard gate:
+          #  - Every .itb must stay strictly < 128 MiB (TEWA_UPLOAD_MAX_SIZE in bcm685xx-uboot)
+          #  - Uncompressed ARM64 kernel Image & image_size must stay strictly < 32 MiB
+          #    so KERNEL_LOADADDR (0x02000000) + image_size NEVER touches PMC reserved memory (0x04000000)
+          #  - Critical BCM6856 XRDP / MDIO5 / HSSPI / 2.5G PHY / fitblk drivers must be linked in
+          python3 - << 'PY'
+          import glob, gzip, os, struct
+
+          MAX_ITB = 128 * 1024 * 1024
+          MAX_KERNEL = 32 * 1024 * 1024
+
+          def parse_fit_nodes(d):
+              magic, totalsize, off_s, off_str, _, _, _, _, _, sz_s = struct.unpack(">10I", d[:40])
+              assert magic == 0xd00dfeed, f"Bad FIT magic: 0x{magic:08x}"
+              def gs(o): return d[off_str+o:d.index(b"\x00", off_str+o)].decode()
+              pos = off_s; stk = []; nodes = {}
+              while pos < off_s + sz_s:
+                  t = struct.unpack(">I", d[pos:pos+4])[0]; pos += 4
+                  if t == 1:
+                      e = d.index(b"\x00", pos); stk.append(d[pos:e].decode()); pos = (e+4)&~3
+                  elif t == 2: stk.pop()
+                  elif t == 3:
+                      pl, no = struct.unpack(">II", d[pos:pos+8]); pos += 8; v = d[pos:pos+pl]; pos = (pos+pl+3)&~3
+                      pn = gs(no)
+                      if len(stk) >= 3 and stk[1] == "images":
+                          nd = nodes.setdefault(stk[2], {})
+                          if pn in ("data-position", "data-size"):
+                              nd[pn] = struct.unpack(">I", v)[0]
+                          elif pn == "data":
+                              nd["data"] = v
+                  elif t == 9: break
+              return nodes
+
+          def extract_kernel(d, nodes):
+              k = nodes["kernel-1"]
+              kraw = k["data"] if "data" in k else d[k["data-position"]:k["data-position"]+k["data-size"]]
+              return gzip.decompress(kraw)
+
+          for p in sorted(glob.glob("release_out/*.itb")):
+              sz = os.path.getsize(p)
+              print(f"Checking {os.path.basename(p)}: {sz/1048576:.2f} MiB")
+              assert sz < MAX_ITB, f"ITB exceeds 128 MiB U-Boot upload limit: {p} ({sz} bytes)"
+              d = open(p, "rb").read()
+              nodes = parse_fit_nodes(d)
+              raw = extract_kernel(d, nodes)
+              _, img_sz, _ = struct.unpack("<QQQ", raw[8:32])
+              print(f"  kernel-1: {len(raw)/1048576:.2f} MiB, ARM64 image_size: {img_sz/1048576:.2f} MiB (end=0x{0x02000000+img_sz:08x})")
+              assert len(raw) < MAX_KERNEL and img_sz < MAX_KERNEL, (
+                  f"Kernel Image exceeds 32 MiB (0x04000000 PMC boundary) in {p}: raw={len(raw)}, img_sz={img_sz}"
+              )
+              if "initramfs" in os.path.basename(p):
+                  assert "initrd-1" in nodes, f"Separate initrd-1 node missing in {p}"
+                  rd = nodes["initrd-1"]
+                  rdsz = len(rd["data"]) if "data" in rd else rd.get("data-size", 0)
+                  print(f"  separate initrd-1 size: {rdsz/1048576:.2f} MiB")
+                  assert rdsz > 1024 * 1024, f"initrd-1 unexpectedly small in {p}: {rdsz}"
+              for sym in [
+                  b"brcm,bcm6856-xrdp-enet",
+                  b"brcm,external-phy-mask",
+                  b"brcm,no-clk-gate",
+                  b"RTL8221B",
+                  b"fitblk",
+              ]:
+                  assert sym in raw, f"CRITICAL DRIVER SYMBOL MISSING FROM KERNEL ({p}): {sym}"
+
+          print("ALL BCM685XX BINARY, U-BOOT MEMORY-WINDOW, ROOTFS & COMPANION GATES PASSED!")
+          PY
+
+      - name: Upload BCM685xx firmware, U-Boot & tool artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: firmware-bcm685xx-linux74
+          path: release_out/*
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release (BCM685xx Linux 7.4 .itb + U-Boot + Tools)
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download built BCM685xx artifacts
+        uses: actions/download-artifact@v6
+        with:
+          name: firmware-bcm685xx-linux74
+          path: release_assets
+
+      - name: Generate SHA256SUMS
+        working-directory: release_assets
+        run: |
+          sha256sum *.itb *.bin bcm685xx-factory-* bcm685xx-migration-tools-* > SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="bcm685xx-v$(date -u +%Y%m%d)-r${{ github.run_number }}"
+          TITLE="OpenONU Broadcom BCM685xx (Linux 7.4 Final FIT .itb + U-Boot + Tools) - $(date -u +%Y-%m-%d)"
+          cat << 'NOTES' > release_notes.md
+          ### OpenONU Broadcom BCM685xx (`BCM68560_B1` / Tianyi TEWA-1108V 2.5G) Build Summary
+          - **Kernel**: **Linux 7.4 Final (`uname -r = 7.4.0`)** — 100% pure-source, zero-binary-blob port integrating all five `crysister/bcm685xx-*` upstream repositories into OpenONU:
+            - `bcm685xx-immortalwrt` (`9507a106`): BCM6856 XRDP 4-port Ethernet (`eth0` 2.5G `YT8821C`/`RTL8221B` auto-detect + `eth1..eth3` 1G EGPHY, 32 MiB FPM DDR TX, dual-CPU RSS RX `GIC_SPI 128/129`), HSSPI CS7 `brcm,no-clk-gate`, YT8821C/RTL8221B 2.5G multi-rate aneg & NULL-priv fixes, and `fitblk` + `79_ubi_rootfs_data` (`vol_id >= 25` preserving stock dual-boot volumes `0..18`).
+            - `bcm685xx-packages` (`abfd3669`, ported to Linux 7.4 `<linux/hex.h>` & `<crypto/aes.h>` `aes_enckey`):
+              - **8-Core Runner GEN4 v41 (`bcm6856-rnr-offload` + `luci-app-bcm6856-rnr`)**: dual-stack IPv4/IPv6 NATC flow offload, 512×256b TCAM, Fake-IP/QUIC transparent proxy guard, Core 1 CNPL trTCM QoS, Core 2 L7 DPI, Core 3/7 dual-CPU RSS RX DMA, Core 4 L2 HASH FDB, Core 5 DoS shield, Core 6 M2U.
+              - **10G PON (`bcm6856-pon` + `luci-app-bcm6856-pon`)**: pure-source GPON / XG-PON / EPON / 10G-EPON SerDes/MAC + Semtech `GN28L97B` BoB I2C DDM + NVMEM calibration + unified OMCI & CTC OAM daemon (`bcm6856-omcid`).
+              - **CPU Overclocking & AVS (`kmod-bcm6856-sys` + `luci-app-bcm685xx-oc`)**: `BIU_PLL` `500..1650 MHz` + Maestro PMC v3.1 `1.0D` AVS (`900..1035 mV`) + 3-stage thermal guard (`88/95/102 °C`) + `HW_WDT` anti-bootloop + Dying Gasp IRQ.
+              - **Zero-Blob FXS Telephony (`kmod-bcm6856-fxs` + `bcm6856-fxs-sip` + `bcm6856-fxs-h248` + `luci-app-bcm6856-fxs`)**: Silicon Labs `Si32192-FM1` ROM DSP over HSSPI CS7 + SIP/IMS + H.248/MEGACO carrier voice gateway.
+              - **Full LuCI Hardware Suite**: Smart Hardware QoS + L7 DPI + Audit (`luci-app-bcm685xx-qos`), Multi-WAN + 1D-TCN (`luci-app-bcm685xx-multiwan`), IPTV + Core 6 M2U (`luci-app-bcm685xx-iptv`), PON L2 Bridge Assistant (`luci-app-bcm685xx-pon-bridge`), Per-Client Traffic & Offload Stats (`luci-app-bcm685xx-client-stats`), SoC/BOSA Temperature Row (`luci-app-bcm685xx-status-temp`), and Persistent Fault Blackbox (`bcm685xx-fault-logd`).
+            - **OpenONU Core Ecosystem (All Baked Directly Into `.itb`)**:
+              - **DAE `v2.1.3`** + **`honk` `v0.1.0-beta.8`** (with embedded `doona` UI `:9527` + Clash/Native API) + **`luci-app-dae` / `luci-app-honk` / `luci-lib-daeuniverse`** with full kernel BTF (`< 32 MiB` kernel `Image` strictly verified below PMC `0x04000000`).
+              - **FullCone NAT**, **firewall4 r3** hardware-only bridge offload probe, native **nftables TPROXY / Socket / NFQUEUE / TUN** kernel modules, **WireGuard**, **Tailscale**, **TCP BBR + CAKE**, **Samba 4**, **`/usr/sbin/bcm685xx-factory`** pre-installed in rootfs, and the **OpenONU** frosted-glass LuCI theme with 4-chart live telemetry.
+
+          ### Included Release Assets (All Pure-Source Built & Verified)
+          | Asset | Purpose |
+          | --- | --- |
+          | `*-tianyi_tewa_1108v-squashfs-sysupgrade.itb` | Main flashable OpenONU Linux 7.4 FIT firmware (U-Boot Web Recovery `owrt` or LuCI `sysupgrade`) |
+          | `*-tianyi_tewa_1108v-initramfs-recovery.itb` | RAM-boot recovery FIT image (separate XZ `initrd-1`, safe below `0x04000000` PMC boundary) |
+          | `openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin` | Custom **U-Boot 2026.07** (`crysister/bcm685xx-uboot@dde87642`): FLD-safe dual-boot, 4-port Ethernet (2.5G `YT8821C`/`RTL8221B` auto-detect + 3×1G), lwIP Web Recovery (`http://192.168.1.1`) |
+          | `bcm685xx-migration-tools-aarch64-static` | Solderless migration Web Wizard (`:3333`) & CLI installer (`crysister/bcm685xx-migration-tools@8831b18c`) for stock BCM6856 Linux 4.19 |
+          | `bcm685xx-factory-aarch64-static` | Static ARM64 router utility (`crysister/bcm685xx-factory@f0364b2f`) to back up / verify / extract 64 KiB `factory.bin` (also pre-installed at `/usr/sbin/bcm685xx-factory`) |
+          | `bcm685xx-factory-x86_64-linux` | PC x86_64 offline `factory.bin` builder / verifier / UBIFS unpacker |
+          | `SHA256SUMS.txt` | SHA-256 checksums for all assets |
+
+          > **First-Time Migration Guide (Stock Firmware → OpenONU)**:
+          > 1. On stock Broadcom firmware, run `./bcm685xx-factory-aarch64-static backup -o /tmp/factory.bin` and download `/tmp/factory.bin` to your PC (**CRITICAL: preserves MAC, SN, and `GN28L97B` optical calibration**).
+          > 2. Run `./bcm685xx-migration-tools-aarch64-static` (Web Wizard on `:3333`) to back up `loader` / `image` / UBI volumes and flash `openonu-bcmbca-generic-tianyi_tewa_1108v-u-boot.bin` solderlessly.
+          > 3. Reboot into U-Boot Web Recovery (`http://192.168.1.1`), upload `factory.bin` to the `factory` volume, then flash `*-tianyi_tewa_1108v-squashfs-sysupgrade.itb`.
+          > 4. When upgrading from ImmortalWrt (`opkg`) to OpenONU (`apk`), **do NOT keep settings** (`sysupgrade -n`). Built from commit `${{ github.sha }}`.
+          NOTES
+          gh release create "$TAG" release_assets/* \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "$TITLE" \
+            --notes-file release_notes.md \
+          || gh release create "$TAG" release_assets/* \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.ref_name }}" \
+            --title "$TITLE" \
+            --notes-file release_notes.md

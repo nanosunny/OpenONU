@@ -200,9 +200,9 @@
 				#address-cells = <1>;
 				#size-cells = <1>;
 
-				/* EN7572 A0/A2 per-device calibration, 512 bytes. */
-				en7572_bob: calibration@60000 {
-					reg = <0x060000 0x200>;
+				/* EN7572 A0/A2 per-device calibration, 512 bytes (verified on XG & XGS V2902A-S). */
+				en7572_bob: calibration@260000 {
+					reg = <0x260000 0x200>;
 				};
 			};
 		};
@@ -220,7 +220,7 @@
 
 		nvmem-cells = <&en7572_bob>;
 		nvmem-cell-names = "calibration";
-		/* Fallback if art@0x60000 is absent or blank; NVMEM takes priority. */
+		/* Fallback if art@0x260000 is absent or blank; NVMEM takes priority. */
 		firmware-name = "airoha/vsol-v2902a-s-bob.bin";
 	};
 };
