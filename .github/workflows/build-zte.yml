@@ -255,6 +255,10 @@ jobs:
           cat << 'NOTES' > release_notes.md
           ### OpenONU ZTE ZX279133 / ZX279132 Firmware Build Summary
           - **Kernel**: **Linux 7.4 Final (`uname -r = 7.4.0`)** (`linux-7.4.tar.xz`, ported from `fxfall/ZWRT`; 3-segment `KERNELRELEASE=7.4.0` fixes `honk-core` / Aya eBPF `netkit` TCX & cgroup BPF link attachment on Linux 7.4 — resolves #22!)
+          - **ZX279133 WOE Post-SER TKPLA Resync & 500–1000 MHz `schedutil` CPUFreq (Addresses #38)**:
+            - Fixed `428-net-zx279133-wifi-woe-offload.patch` (`zte_woe_133_drain_tkpla()`, `zte_woe_133_drain_tkpla_all()`, `zte_woe_133_resync_tkpla()`) by removing the `!w->dt_layout` early return so standard 32 MiB ZX279133 boards (e.g. F7615TV3) properly drain and resync shared `TKPLA_WRP`/`tkpla_rdp` after SER `ZX133_WOE_TX_PTR_CLR_RDY`.
+            - Enabled `CONFIG_CPU_FREQ_STAT=y` in `zx279133/config-7.4` and updated `/etc/init.d/zx279132-cpufreq` to clamp ZX279133 to the verified 500–1000 MHz OPP window before switching `userspace` → `schedutil` (keeping 4-core IRQ affinity gated strictly to `zte,zx279132`).
+          - **LuCI OpenONU Theme r6 (Resolves #44)**: Auto-hides homepage Live Telemetry and stops 2s `rpcd` background sampling on non-OpenONU themes, plus supports `uci set luci.main.openonu_telemetry='0' && uci commit luci`.
           - **ZX279133 Dual-HIF MT7916 PCIe Regression Fix (Resolves #31)**:
             - Fixed `242-pci-zx279133-pcie.patch` where ZX279132-oriented changes (`stuck_poll` 3x `stop_link()`/`start_link()` retries, `SYSCTRL+0x48` clear in `stop_link()`, and unconditional `LNKCAP2` Gen2 override) ran on ZX279133, resetting both root ports' DBI to `[bus 00-00]` and knocking out `pcie0` (`14c3:7906`, `of_irq_parse_pci rc=134` / `D3cold->D0`) on F7615TV3 while keeping ZX279132 G7615 Gen2/POLL recovery intact.
           - **MT7916 Wi-Fi WOE 0-CPU Offload, Client Association & Packet Loss Fix (Resolves #28)**:

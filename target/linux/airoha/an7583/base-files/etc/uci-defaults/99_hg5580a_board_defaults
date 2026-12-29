@@ -8,29 +8,11 @@
 set -e
 
 #
-# 1. Software flow offload breaks the WHOLE firewall ruleset on AN7583.
-#
-#    With it enabled, fw4 renders a ruleset containing
-#
-#        meta l4proto { tcp, udp } flow offload @fb;
-#
-#    and nft rejects the entire table:
-#
-#        Error: Could not process rule: Protocol error
-#                meta l4proto { tcp, udp } flow offload @fb;
-#                                          ^^^^^^^^^^^^^^^^
-#        The rendered ruleset contains errors, not doing firewall restart.
-#
-#    fw4 then leaves a stub `chain input { policy drop; ... }` with no
-#    `iifname "br-lan" jump input_lan`, so every inbound packet to the router
-#    is dropped: no ping, no LuCI, no SSH from the LAN.
-#
-#    Hardware offload is off by default but pin both so a future default flip
-#    cannot silently lock us out again.
-#
-uci set firewall.@defaults[0].flow_offloading=0
-uci set firewall.@defaults[0].flow_offloading_hw=0
-
+# 1. Hardware flow offload (flow_offloading=1, flow_offloading_hw=1) is now
+#    verified working on AN7583 (XG-040G-MF, HG5580A, VSOL V2902A-S) after
+#    firewall4 124-firewall4-bridge-hw-offload-only-and-probe.patch and the
+#    AN7583 QDMA SRAM congestion fixes (947-01 / 947-02). Leave the firewall
+#    offload defaults intact instead of forcing them off.
 #
 # 2. uhttpd's rfc1918_filter rejects LAN access to the LAN address.
 #
@@ -42,7 +24,6 @@ uci set firewall.@defaults[0].flow_offloading_hw=0
 #
 uci set uhttpd.main.rfc1918_filter='0'
 
-uci commit firewall
 uci commit uhttpd
 
 exit 0

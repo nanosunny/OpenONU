@@ -1576,7 +1576,8 @@ unsigned int airoha_xpon_drain_ploamd(struct airoha_xpon *xpon)
 
 		dest = get_unaligned_be16(message);
 		ret = airoha_xpon_handle_ploamd(xpon, message);
-		if (ret && dest == xpon->onu_id)
+		if (ret && !airoha_xpon_is_broadcast(xpon, dest) &&
+		    dest == xpon->onu_id)
 			dev_warn_ratelimited(
 				xpon->dev,
 				"PLOAMd unicast rejected: dest=%u, msg-id=0x%02x, seq=%u, mic=%s, result=%d, data=%*phN\n",

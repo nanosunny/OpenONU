@@ -235,6 +235,10 @@
 	status = "okay";
 };
 
+&pciephy {
+	status = "disabled";
+};
+
 &eth {
 	status = "okay";
 };

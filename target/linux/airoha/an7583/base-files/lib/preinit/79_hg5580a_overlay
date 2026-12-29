@@ -69,6 +69,12 @@ hg5580a_overlay_mounted() {
 }
 
 hg5580a_preinit_overlay() {
+	# Never probe or mount NAND rootfs_data during initramfs / RAM-only boots.
+	[ "${INITRAMFS:-0}" = "1" ] && return 0
+	if [ -r /proc/cmdline ] && grep -qw 'fstools_overlay_name=__ramonly__' /proc/cmdline; then
+		return 0
+	fi
+
 	# a. a usable /dev
 	if ! grep -qs ' /dev ' /proc/mounts; then
 		mkdir -p /dev

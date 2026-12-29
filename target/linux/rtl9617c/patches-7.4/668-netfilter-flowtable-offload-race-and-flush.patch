@@ -11,7 +11,9 @@ Subject: [PATCH] netfilter: flowtable: close HW add/GC race and drain del_wq on 
 3. Loop in nf_flow_table_offload_flush_cleanup() until del_wq and the
    rhashtable have fully drained before nf_flow_table_free() returns.
 
-Ported to Linux 7.4 (preserving nf_flow_offload_unsupported() tun_num check).
+Ported to Linux 7.4 (preserving nf_flow_offload_unsupported() tun_num check
+and guarding dev_net(dev) in nf_flow_table_cleanup() when dev == NULL for
+out-of-tree flowtable flush callers such as rtl9617c_dpi).
 ---
 --- a/net/netfilter/nf_flow_table_core.c
 +++ b/net/netfilter/nf_flow_table_core.c
@@ -37,6 +39,15 @@ Ported to Linux 7.4 (preserving nf_flow_offload_unsupported() tun_num check).
  			flow_offload_del(flow_table, flow);
  		}
  	} else if (test_bit(NF_FLOW_CLOSING, &flow->flags) &&
+@@ -889,7 +895,7 @@ void nf_flow_table_cleanup(struct net_de
+ 
+ 	mutex_lock(&flowtable_lock);
+ 	list_for_each_entry(flowtable, &flowtables, list) {
+-		if (net_eq(read_pnet(&flowtable->net), dev_net(dev)))
++		if (!dev || net_eq(read_pnet(&flowtable->net), dev_net(dev)))
+ 			nf_flow_table_gc_cleanup(flowtable, dev);
+ 	}
+ 	mutex_unlock(&flowtable_lock);
 --- a/net/netfilter/nf_flow_table_offload.c
 +++ b/net/netfilter/nf_flow_table_offload.c
 @@ -1392,10 +1392,19 @@ void nf_flow_offload_stats(struct nf_flo

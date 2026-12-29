@@ -48,10 +48,10 @@ set_irq_affinity_by_pat() {
 	done
 }
 
-apply_zx279132_tuning() {
-	local pol gov avail uci_gov ncpu
+apply_cpufreq_and_irq_tuning() {
+	local pol gov avail uci_gov ncpu is_132=0
 
-	is_zx279132_soc || return 0
+	is_zx279132_soc && is_132=1
 
 	uci_gov=""
 	if command -v uci >/dev/null 2>&1; then
@@ -61,6 +61,13 @@ apply_zx279132_tuning() {
 	if [ -z "$uci_gov" ]; then
 		for pol in /sys/devices/system/cpu/cpufreq/policy*; do
 			[ -r "$pol/scaling_governor" ] && [ -w "$pol/scaling_governor" ] || continue
+			if [ "$is_132" -eq 0 ]; then
+				# ZX279133: clamp to verified 500..1000 MHz DVFS OPP window
+				[ -w "$pol/scaling_min_freq" ] &&
+					printf '500000' > "$pol/scaling_min_freq" 2>/dev/null || true
+				[ -w "$pol/scaling_max_freq" ] &&
+					printf '1000000' > "$pol/scaling_max_freq" 2>/dev/null || true
+			fi
 			gov="$(cat "$pol/scaling_governor" 2>/dev/null)"
 			avail="$(cat "$pol/scaling_available_governors" 2>/dev/null)"
 			if [ "$gov" = "userspace" ]; then
@@ -72,6 +79,8 @@ apply_zx279132_tuning() {
 			fi
 		done
 	fi
+
+	[ "$is_132" -eq 1 ] || return 0
 
 	ncpu="$(grep -c '^processor[[:space:]]*:' /proc/cpuinfo 2>/dev/null || echo 1)"
 	if [ "$ncpu" -ge 4 ] 2>/dev/null && [ -d /sys/devices/system/cpu/cpu3 ]; then
@@ -112,11 +121,11 @@ apply_conntrack_tuning() {
 }
 
 boot() {
-	apply_zx279132_tuning
+	apply_cpufreq_and_irq_tuning
 	apply_conntrack_tuning
 }
 
 start() {
-	apply_zx279132_tuning
+	apply_cpufreq_and_irq_tuning
 	apply_conntrack_tuning
 }
