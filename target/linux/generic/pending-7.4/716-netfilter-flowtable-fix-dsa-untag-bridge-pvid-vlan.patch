@@ -1,15 +1,19 @@
-From: OpenONU <openonu@users.noreply.github.com>
-Subject: [PATCH] netfilter: flowtable: untag bridge PVID VLAN for DSA switches with untag_vlan_aware_bridge_pvid
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Open ONU <openonu@hotmail.com>
+Date: Mon, 28 Dec 2026 18:00:00 +0000
+Subject: [PATCH] netfilter: flowtable: untag DSA bridge PVID for
+ untag_vlan_aware_bridge_pvid
 
 DSA switches such as MediaTek/Airoha MT7530/MT7531/MT7988/EN7581/AN7583
 set ds->untag_vlan_aware_bridge_pvid = true and keep the CPU port egress
 mode at MT7530_VLAN_EG_CONSISTENT:
 
-1. On RX from an untagged bridge VLAN port (e.g. lan3/lan4 PVID 2 on a
+1. On RX from an untagged bridge PVID port (e.g. lan3/lan4 PVID 2 on a
    VLAN-filtering br-lan with br-lan.2), dsa_software_vlan_untag() strips
-   the port's PVID tag in software before the DSA user port's netfilter
-   ingress hook sees the packet.
-2. On TX to an untagged bridge VLAN port, the CPU port's EG_CONSISTENT
+   the port's PVID tag in software when the parsed VID and protocol match
+   the port's PVID and bridge VLAN protocol before the DSA user port's
+   netfilter ingress hook sees the packet.
+2. On TX to an untagged bridge PVID port, the CPU port's EG_CONSISTENT
    mode forwards tagged frames from the CPU as tagged and untagged frames
    as untagged, so br_handle_vlan() strips the VLAN tag before xmit and
    the software fastpath must likewise transmit untagged frames.
@@ -18,9 +22,8 @@ Previously, br_vlan_fill_forward_path_mode() returned
 DEV_PATH_BR_VLAN_UNTAG_HW (or DEV_PATH_BR_VLAN_KEEP_HW for direct bridge
 PVID) because the port VLAN carries BR_VLFLAG_TAGGING_BY_SWITCHDEV.
 nft_dev_path_info() kept the VLAN in info->encap[] with ingress_vlans
-set, causing two failures on non-default bridge VLANs under both software
-and hardware flow offloading (since hardware offload uses the software
-flowtable until the hardware PPE bind threshold is reached):
+set, causing two failures on non-default bridge PVID VLANs under both
+software and hardware flow offloading:
 - On RX, flow_offload_lookup() expected encap[0] = { VID, 802.1Q } while
   the skb had already been software-untagged, so ingress lookups missed.
 - On TX, nf_flow_encap_push() pushed the 802.1Q VID tag onto the skb
@@ -28,13 +31,16 @@ flowtable until the hardware PPE bind threshold is reached):
   the untagged access port, where clients dropped every reply frame.
 
 When DEV_PATH_BRIDGE hands off to a DSA user port whose switch sets
-ds->untag_vlan_aware_bridge_pvid, treat DEV_PATH_BR_VLAN_UNTAG_HW as
+ds->untag_vlan_aware_bridge_pvid and the bridge VLAN matches the port's
+PVID and bridge VLAN protocol, treat DEV_PATH_BR_VLAN_UNTAG_HW as
 DEV_PATH_BR_VLAN_UNTAG and DEV_PATH_BR_VLAN_KEEP_HW as
-DEV_PATH_BR_VLAN_KEEP so RX lookup keys, software TX framing, and
-hardware offload actions match the slow path while leaving switches with
-!ds->untag_vlan_aware_bridge_pvid unchanged.
+DEV_PATH_BR_VLAN_KEEP. Guard the helper with
+IS_BUILTIN(CONFIG_NET_DSA) && IS_BUILTIN(CONFIG_BRIDGE) so modular
+nf_flow_table.ko never gains a hard dependency on dsa_core.ko or
+bridge.ko. Non-PVID untagged VLANs and switches with
+!ds->untag_vlan_aware_bridge_pvid remain unchanged.
 
-Signed-off-by: OpenONU <openonu@users.noreply.github.com>
+Signed-off-by: Open ONU <openonu@hotmail.com>
 ---
 --- a/net/netfilter/nf_flow_table_path.c
 +++ b/net/netfilter/nf_flow_table_path.c
@@ -46,16 +52,19 @@ Signed-off-by: OpenONU <openonu@users.noreply.github.com>
  
  static enum flow_offload_xmit_type nft_xmit_type(struct dst_entry *dst)
  {
-@@ -110,6 +111,28 @@
+@@ -110,6 +111,44 @@
  static bool nft_flowtable_find_dev(const struct net_device *dev,
  				   struct nft_flowtable *ft);
  
 +static bool nft_path_dsa_untags_pvid(const struct net_device_path_stack *stack,
-+				     int bridge_idx)
++				     int bridge_idx,
++				     const struct net_device_path *br_path)
 +{
-+#if IS_REACHABLE(CONFIG_NET_DSA)
++#if IS_BUILTIN(CONFIG_NET_DSA) && IS_BUILTIN(CONFIG_BRIDGE)
 +	const struct net_device *dev;
 +	struct dsa_port *dp;
++	u16 pvid, proto;
++	int err;
 +
 +	if (bridge_idx + 1 >= stack->num_paths ||
 +	    stack->path[bridge_idx + 1].type != DEV_PATH_DSA)
@@ -66,7 +75,20 @@ Signed-off-by: OpenONU <openonu@users.noreply.github.com>
 +		return false;
 +
 +	dp = dsa_port_from_netdev((struct net_device *)dev);
-+	return !IS_ERR(dp) && dp->ds && dp->ds->untag_vlan_aware_bridge_pvid;
++	if (IS_ERR(dp) || !dp->ds || !dp->ds->untag_vlan_aware_bridge_pvid)
++		return false;
++
++	if (!br_path->dev || br_vlan_get_proto(br_path->dev, &proto) ||
++	    htons(proto) != br_path->bridge.vlan_proto)
++		return false;
++
++	rcu_read_lock();
++	err = br_vlan_get_pvid_rcu(dev, &pvid);
++	rcu_read_unlock();
++	if (err || !pvid)
++		return false;
++
++	return pvid == br_path->bridge.vlan_id;
 +#else
 +	return false;
 +#endif
@@ -75,18 +97,22 @@ Signed-off-by: OpenONU <openonu@users.noreply.github.com>
  static int nft_dev_path_info(struct net_device_path_stack *stack,
  			     struct nft_forward_info *info,
  			     unsigned char *ha, bool is_bridging,
-@@ -176,9 +199,15 @@
+@@ -176,9 +215,19 @@
  				if (info->num_encaps == 0)
  					goto err_out;
  
 -				info->ingress_vlans |= BIT(info->num_encaps - 1);
-+				if (nft_path_dsa_untags_pvid(stack, i))
++				if (nft_path_dsa_untags_pvid(stack, i, path) &&
++				    info->encap[info->num_encaps - 1].id ==
++				    path->bridge.vlan_id &&
++				    info->encap[info->num_encaps - 1].proto ==
++				    path->bridge.vlan_proto)
 +					info->num_encaps--;
 +				else
 +					info->ingress_vlans |= BIT(info->num_encaps - 1);
  				break;
  			case DEV_PATH_BR_VLAN_KEEP_HW:
-+				if (nft_path_dsa_untags_pvid(stack, i))
++				if (nft_path_dsa_untags_pvid(stack, i, path))
 +					break;
 +
  				if (info->num_encaps >= NF_FLOW_TABLE_ENCAP_MAX)

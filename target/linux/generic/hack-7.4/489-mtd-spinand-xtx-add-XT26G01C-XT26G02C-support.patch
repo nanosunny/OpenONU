@@ -1,6 +1,7 @@
-From: 1261685372 <1261685372@users.noreply.github.com>
-Date: Thu, 25 Sep 2026 00:00:00 +0800
-Subject: [PATCH] mtd: spinand: xtx: add XT26G01C, XT26G02C and XT26G04C (C-series) support
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Open ONU <openonu@hotmail.com>
+Date: Mon, 28 Dec 2026 18:00:00 +0000
+Subject: [PATCH] mtd: spinand: xtx: add XT26G01C/02C/04C (C-series) support
 
 XTX C-series SPI NANDs (JEDEC manufacturer 0x0B, device IDs 0x11/0x12/0x13)
 share the 128/256-byte OOB layout with the D-series and keep the QE bit
@@ -8,18 +9,17 @@ share the 128/256-byte OOB layout with the D-series and keep the QE bit
 register C0h[7:4] (0..8 corrected bitflips, 0xf uncorrectable).
 
 Using D-series xt26xxxd_ecc_get_status() on C-series chips misinterprets
-2 or 6 corrected bitflips (C0h[5:4] == 2) as -EBADMSG and reports 0xf
-uncorrectable errors as 8 corrected bits. Add dedicated
-xt26g0xc_ecc_get_status() per the XT26G01C/XT26G02C/XT26G04C datasheet.
+2 or 6 corrected bitflips (C0h[5:4] == 2) as -EBADMSG and reports
+0xf uncorrectable errors as 8 corrected bits. Add dedicated
+xt26g0xc_ecc_get_status() per the XT26G01C/XT26G02C/XT26G04C datasheet:
 
-XT26G01C: 1 Gbit, 2048+128 page, 64 pages/block, 1024 blocks
-XT26G02C: 2 Gbit, 2048+128 page, 64 pages/block, 2048 blocks
-XT26G04C: 4 Gbit, 4096+256 page, 64 pages/block, 2048 blocks
+- XT26G01C: 1 Gbit, 2048+128 page, 64 pages/block, 1024 blocks (ID 0x11)
+- XT26G02C: 2 Gbit, 2048+128 page, 64 pages/block, 2048 blocks (ID 0x12)
+- XT26G04C: 4 Gbit, 4096+256 page, 64 pages/block, 2048 blocks (ID 0x13)
 
-Signed-off-by: 1261685372 <1261685372@users.noreply.github.com>
+Based-on-patch-by: 1261685372 <1261685372@users.noreply.github.com>
+Signed-off-by: Open ONU <openonu@hotmail.com>
 ---
-diff --git a/drivers/mtd/nand/spi/xtx.c b/drivers/mtd/nand/spi/xtx.c
-index 5915b37..39ab982 100644
 --- a/drivers/mtd/nand/spi/xtx.c
 +++ b/drivers/mtd/nand/spi/xtx.c
 @@ -22,6 +22,9 @@
@@ -32,7 +32,7 @@ index 5915b37..39ab982 100644
  static SPINAND_OP_VARIANTS(read_cache_variants,
  		SPINAND_PAGE_READ_FROM_CACHE_1S_4S_4S_OP(0, 1, NULL, 0, 0),
  		SPINAND_PAGE_READ_FROM_CACHE_1S_1S_4S_OP(0, 1, NULL, 0, 0),
-@@ -138,6 +141,19 @@ static int xt26xxxd_ecc_get_status(struct spinand_device *spinand,
+@@ -138,6 +141,19 @@
  
  	return -EINVAL;
  }
@@ -52,7 +52,7 @@ index 5915b37..39ab982 100644
  static const struct spinand_info xtx_spinand_table[] = {
  	SPINAND_INFO("XT26G01A",
  		     SPINAND_ID(SPINAND_READID_METHOD_OPCODE_ADDR, 0xE1),
-@@ -159,6 +175,36 @@ static const struct spinand_info xtx_spinand_table[] = {
+@@ -169,6 +185,36 @@
  		     SPINAND_HAS_QE_BIT,
  		     SPINAND_ECCINFO(&xt26g0xa_ooblayout,
  				     xt26g0xa_ecc_get_status)),
@@ -86,6 +86,6 @@ index 5915b37..39ab982 100644
 +		     SPINAND_HAS_QE_BIT,
 +		     SPINAND_ECCINFO(&xt26xxxd_ooblayout,
 +				     xt26g0xc_ecc_get_status)),
- 	SPINAND_INFO("XT26G04A",
- 		     SPINAND_ID(SPINAND_READID_METHOD_OPCODE_ADDR, 0xE3),
- 		     NAND_MEMORG(1, 2048, 64, 128, 2048, 40, 1, 1, 1),
+ 	SPINAND_INFO("XT26G01D",
+ 		     SPINAND_ID(SPINAND_READID_METHOD_OPCODE_ADDR, 0x31),
+ 		     NAND_MEMORG(1, 2048, 128, 64, 1024, 20, 1, 1, 1),
