@@ -397,12 +397,202 @@ def main() -> int:
             desc="rtl9617c-dpi include <linux/hex.h> for mac_pton on Linux 7.4",
             strict=args.strict,
         )
+        wfo_c = rtl_feed / "rtl9617c-wfo/kmod/wfo.c"
         patch_file(
-            rtl_feed / "rtl9617c-wfo/kmod/wfo.c",
+            wfo_c,
             marker="#include <linux/hex.h>",
             old="#include <linux/etherdevice.h>\n",
             new="#include <linux/etherdevice.h>\n#include <linux/hex.h>\n",
             desc="rtl9617c-wfo include <linux/hex.h> for mac_pton on Linux 7.4",
+            strict=args.strict,
+        )
+        # 7b-2. rtl9617c-wfo (#48): defense-in-depth ATU shadow DMA guard +
+        #       fix permanent NI -EBUSY (-16) leak across PE recovery rollback
+        patch_file(
+            wfo_c,
+            marker="bool ni_retained;",
+            old=(
+                "\tstruct device *ni_dev;\n"
+                "\tstruct wfo_pe_ni_info ni_info;\n"
+                "\tbool ni_active;\n"
+                "\tbool ni_reset_registered;\n"
+            ),
+            new=(
+                "\tstruct device *ni_dev;\n"
+                "\tstruct wfo_pe_ni_info ni_info;\n"
+                "\tbool ni_active;\n"
+                "\tbool ni_retained;\n"
+                "\tbool ni_reset_registered;\n"
+            ),
+            desc="rtl9617c-wfo track retained NI radio slot after deferred detach (#48)",
+            strict=args.strict,
+        )
+        patch_file(
+            wfo_c,
+            marker="wfo_dma_overlaps_atu",
+            old=(
+                "static bool wfo_dma_in_kseg1(dma_addr_t dma, size_t len)\n"
+                "{\n"
+                "\tu64 end = (u64)dma + len;\n"
+                "\n"
+                "\treturn end >= (u64)dma && end <= 0x20000000ULL;\n"
+                "}\n"
+            ),
+            new=(
+                "static bool wfo_dma_overlaps_atu(u64 start, u64 end)\n"
+                "{\n"
+                "\tstatic const struct {\n"
+                "\t\tu64 base;\n"
+                "\t\tu64 len;\n"
+                "\t} atu_windows[] = {\n"
+                "\t\t{ 0x0fc00000ULL, 0x00010000ULL },\n"
+                "\t\t{ 0x10000000ULL, 0x00100000ULL },\n"
+                "\t\t{ 0x11000000ULL, 0x00100000ULL },\n"
+                "\t\t{ 0x12000000ULL, 0x00100000ULL },\n"
+                "\t\t{ 0x13000000ULL, 0x00100000ULL },\n"
+                "\t\t{ 0x1fc00000ULL, 0x00010000ULL },\n"
+                "\t};\n"
+                "\tunsigned int i;\n"
+                "\n"
+                "\tfor (i = 0; i < ARRAY_SIZE(atu_windows); i++) {\n"
+                "\t\tif (start < atu_windows[i].base + atu_windows[i].len &&\n"
+                "\t\t    end > atu_windows[i].base)\n"
+                "\t\t\treturn true;\n"
+                "\t}\n"
+                "\treturn false;\n"
+                "}\n"
+                "\n"
+                "static bool wfo_dma_in_kseg1(dma_addr_t dma, size_t len)\n"
+                "{\n"
+                "\tu64 end = (u64)dma + len;\n"
+                "\n"
+                "\treturn end >= (u64)dma && end <= 0x20000000ULL &&\n"
+                "\t       !wfo_dma_overlaps_atu(dma, end);\n"
+                "}\n"
+            ),
+            desc="rtl9617c-wfo reject PE ATU-shadowed DMA addresses in wfo_dma_in_kseg1 (#48)",
+            strict=args.strict,
+        )
+        patch_file(
+            wfo_c,
+            marker="if (!pe->ni_active && !pe->ni_retained)",
+            old=(
+                "static void wfo_ni_release(struct wfo_pe *pe, bool tx_cache_flushed)\n"
+                "{\n"
+                "#if IS_ENABLED(CONFIG_RTL9617C_WIFI)\n"
+                "\twfo_ni_unregister_reset(pe);\n"
+                "\tif (!pe->ni_active)\n"
+                "\t\treturn;\n"
+                "\tif (pe->tx.memory) {\n"
+                "\t\tpe_tx_mb_write(pe, 96, 0);\n"
+                "\t\tdma_wmb();\n"
+                "\t}\n"
+                "\tif (pe->rx.memory) {\n"
+                "\t\tpe_rx_mb_write(pe, 372, 0);\n"
+                "\t\tdma_wmb();\n"
+                "\t\tusleep_range(500, 1000);\n"
+                "\t\tpe_rx_mb_write(pe, 352, 0);\n"
+                "\t\tdma_wmb();\n"
+                "\t}\n"
+                "\trtl9617c_ni_wifi_radio_detach(pe->ni_dev, pe->slot);\n"
+                "#if defined(RTL9617C_WIFI_HAS_RECLAIM_CHAINS)\n"
+                "\twfo_ni_reclaim_buffers(pe, tx_cache_flushed);\n"
+                "#endif\n"
+                "\tpe->ni_active = false;\n"
+                "\tpe->uplink_armed = false;\n"
+                "\tpe->uplink_default_wifi_id = 0;\n"
+                "#endif\n"
+                "}\n"
+            ),
+            new=(
+                "static void wfo_ni_release(struct wfo_pe *pe, bool tx_cache_flushed)\n"
+                "{\n"
+                "#if IS_ENABLED(CONFIG_RTL9617C_WIFI)\n"
+                "\twfo_ni_unregister_reset(pe);\n"
+                "\tif (!pe->ni_active && !pe->ni_retained)\n"
+                "\t\treturn;\n"
+                "\tif (pe->tx.memory) {\n"
+                "\t\tpe_tx_mb_write(pe, 96, 0);\n"
+                "\t\tdma_wmb();\n"
+                "\t}\n"
+                "\tif (pe->rx.memory) {\n"
+                "\t\tpe_rx_mb_write(pe, 372, 0);\n"
+                "\t\tdma_wmb();\n"
+                "\t\tusleep_range(500, 1000);\n"
+                "\t\tpe_rx_mb_write(pe, 352, 0);\n"
+                "\t\tdma_wmb();\n"
+                "\t}\n"
+                "\trtl9617c_ni_wifi_radio_detach(pe->ni_dev, pe->slot);\n"
+                "#if defined(RTL9617C_WIFI_HAS_RECLAIM_CHAINS)\n"
+                "\twfo_ni_reclaim_buffers(pe, tx_cache_flushed);\n"
+                "#endif\n"
+                "\tpe->ni_active = false;\n"
+                "\tpe->ni_retained = false;\n"
+                "\tpe->uplink_armed = false;\n"
+                "\tpe->uplink_default_wifi_id = 0;\n"
+                "#endif\n"
+                "}\n"
+            ),
+            desc="rtl9617c-wfo detach retained NI radio slot once PE cores are halted (#48)",
+            strict=args.strict,
+        )
+        patch_file(
+            wfo_c,
+            marker="pe->ni_retained = true;",
+            old=(
+                "\t/* Only release NI uplink coherent DMA once PE0/PE1 are confirmed stopped. */\n"
+                "\tif (rx_dma_safe && tx_dma_safe) {\n"
+                "\t\twfo_ni_release(pe, tx_stop_err == 0);\n"
+                "\t} else if (pe->ni_active || pe->uplink_armed || pe->ni_reset_registered) {\n"
+                "\t\twfo_ni_unregister_reset(pe);\n"
+                "\t\tdev_err(pe->host_dma_dev,\n"
+                "\t\t\t\"wfo radio%u PE still active (rx=%d tx=%d); retaining NI uplink DMA to avoid live DMA UAF\\n\",\n"
+                "\t\t\tpe->slot, rx_stop_err, tx_stop_err);\n"
+                "\t\tpe->ni_active = false;\n"
+                "\t\tpe->uplink_armed = false;\n"
+                "\t\tpe->uplink_default_wifi_id = 0;\n"
+                "\t}\n"
+            ),
+            new=(
+                "\t/* Only release NI uplink coherent DMA once PE0/PE1 are confirmed stopped. */\n"
+                "\tif (rx_dma_safe && tx_dma_safe) {\n"
+                "\t\twfo_ni_release(pe, tx_stop_err == 0);\n"
+                "\t} else if (pe->ni_active || pe->uplink_armed || pe->ni_reset_registered) {\n"
+                "\t\twfo_ni_unregister_reset(pe);\n"
+                "\t\tdev_err(pe->host_dma_dev,\n"
+                "\t\t\t\"wfo radio%u PE still active (rx=%d tx=%d); retaining NI uplink DMA to avoid live DMA UAF\\n\",\n"
+                "\t\t\tpe->slot, rx_stop_err, tx_stop_err);\n"
+                "\t\tif (pe->ni_active)\n"
+                "\t\t\tpe->ni_retained = true;\n"
+                "\t\tpe->ni_active = false;\n"
+                "\t\tpe->uplink_armed = false;\n"
+                "\t\tpe->uplink_default_wifi_id = 0;\n"
+                "\t}\n"
+            ),
+            desc="rtl9617c-wfo mark ni_retained when wfo_cleanup defers NI detach (#48)",
+            strict=args.strict,
+        )
+        patch_file(
+            wfo_c,
+            marker="if (pe->ni_retained && rx_stopped && tx_stopped)",
+            old=(
+                "\t\twfo_mc_unregister(pe);\n"
+                "\t\tpe_probe_quiesce_for_free(&pe->rx);\n"
+                "\t\tpe_probe_quiesce_for_free(&pe->tx);\n"
+                "\t\twfo_rx_ingress_restore(pe);\n"
+            ),
+            new=(
+                "\t\twfo_mc_unregister(pe);\n"
+                "\t\t{\n"
+                "\t\t\tbool rx_stopped = pe_probe_quiesce_for_free(&pe->rx);\n"
+                "\t\t\tbool tx_stopped = pe_probe_quiesce_for_free(&pe->tx);\n"
+                "\n"
+                "\t\t\tif (pe->ni_retained && rx_stopped && tx_stopped)\n"
+                "\t\t\t\twfo_ni_release(pe, false);\n"
+                "\t\t}\n"
+                "\t\twfo_rx_ingress_restore(pe);\n"
+            ),
+            desc="rtl9617c-wfo release retained NI slot during unattached wfo_free_radio (#48)",
             strict=args.strict,
         )
 

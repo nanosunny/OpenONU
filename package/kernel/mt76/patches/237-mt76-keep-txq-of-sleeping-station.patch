@@ -29,7 +29,7 @@ Found by reading the code.
 Signed-off-by: ZWRT-Mod <dev@zwrt.local>
 ---
 diff --git a/tx.c b/tx.c
-index 04e8723b..7963f317 100644
+index 04e8723b..ac3e1d1b 100644
 --- a/tx.c
 +++ b/tx.c
 @@ -79,6 +79,31 @@ mt76_tx_status_sta(struct mt76_dev *dev, struct ieee80211_hw *hw,
@@ -128,7 +128,7 @@ index 04e8723b..7963f317 100644
  			/*
  			 * Keep the station in the airtime scheduler only while it
  			 * makes progress or the shared queue is stopped. A PS
-@@ -837,9 +871,13 @@ mt76_txq_schedule_list(struct mt76_phy *orig_phy, enum mt76_txq_id qid)
+@@ -837,11 +871,16 @@ mt76_txq_schedule_list(struct mt76_phy *orig_phy, enum mt76_txq_id qid)
  			 * unscheduled instead and let mt76_tx_complete_skb() re-arm
  			 * it once a buffered frame completes.
  			 */
@@ -142,4 +142,7 @@ index 04e8723b..7963f317 100644
 +
  			ret += n_frames;
  			continue;
++		}
  
+ 		if (mt76_wcid_tx_held(wcid))
+ 			continue;

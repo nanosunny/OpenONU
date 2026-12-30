@@ -52,10 +52,10 @@ index 521dc7cc..7360b7cb 100644
  		ieee80211_queue_delayed_work(hw, &phy->mt76->mac_work,
  					     MT7996_WATCHDOG_TIME);
 diff --git a/tx.c b/tx.c
-index 7963f317..c21fc063 100644
+index ac3e1d1b..2aa5a366 100644
 --- a/tx.c
 +++ b/tx.c
-@@ -1257,6 +1257,38 @@ void mt76_wake_tx_queue(struct ieee80211_hw *hw, struct ieee80211_txq *txq)
+@@ -1258,6 +1258,38 @@ void mt76_wake_tx_queue(struct ieee80211_hw *hw, struct ieee80211_txq *txq)
  }
  EXPORT_SYMBOL_GPL(mt76_wake_tx_queue);
  
