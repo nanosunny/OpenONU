@@ -16,9 +16,11 @@ nothing to clear it.
 Not run on a device.
 
 
+diff --git a/mt7915/init.c b/mt7915/init.c
+index 08cd31ca..7c4f0aec 100644
 --- a/mt7915/init.c
 +++ b/mt7915/init.c
-@@ -1366,8 +1366,8 @@ int mt7915_register_device(struct mt7915_dev *dev)
+@@ -1407,8 +1407,8 @@ int mt7915_register_device(struct mt7915_dev *dev)
  unreg_ext_phy:
  	mt7915_set_hw_init_done(dev, false);
  	cancel_work_sync(&dev->init_work);
@@ -29,7 +31,7 @@ Not run on a device.
  	if (phy2) {
  		mt7915_unregister_ext_phy(dev);
  		phy2 = NULL;
-@@ -1387,8 +1387,9 @@ free_phy2:
+@@ -1428,8 +1428,9 @@ free_phy2:
  void mt7915_unregister_device(struct mt7915_dev *dev)
  {
  	mt7915_set_hw_init_done(dev, false);

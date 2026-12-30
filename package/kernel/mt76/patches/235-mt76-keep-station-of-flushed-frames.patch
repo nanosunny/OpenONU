@@ -29,7 +29,7 @@ Found by reading the code.
 Signed-off-by: ZWRT-Mod <dev@zwrt.local>
 ---
 diff --git a/tx.c b/tx.c
-index b21c934f..a68f3f45 100644
+index 10ef380e..62a6c16e 100644
 --- a/tx.c
 +++ b/tx.c
 @@ -266,7 +266,13 @@ mt76_tx_status_skb_get(struct mt76_dev *dev, struct mt76_wcid *wcid, int pktid,

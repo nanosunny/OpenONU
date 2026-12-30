@@ -15,9 +15,11 @@ Found by reading the code. Not run on a device.
 
 Signed-off-by: ZWRT-Mod <dev@zwrt.local>
 ---
+diff --git a/mt76.h b/mt76.h
+index 8189a3f0..55c60373 100644
 --- a/mt76.h
 +++ b/mt76.h
-@@ -1564,6 +1564,7 @@
+@@ -1703,6 +1703,7 @@ void mt76_stop_tx_queues(struct mt76_phy *phy, struct ieee80211_sta *sta,
  void mt76_tx_check_agg_ssn(struct ieee80211_sta *sta, struct sk_buff *skb);
  void mt76_txq_schedule(struct mt76_phy *phy, enum mt76_txq_id qid);
  void mt76_txq_schedule_all(struct mt76_phy *phy);
@@ -25,9 +27,11 @@ Signed-off-by: ZWRT-Mod <dev@zwrt.local>
  void mt76_txq_schedule_pending(struct mt76_phy *phy);
  void mt76_txq_purge_pending(struct mt76_phy *phy);
  void mt76_tx_worker_run(struct mt76_dev *dev);
+diff --git a/mt7915/main.c b/mt7915/main.c
+index be406153..b59af2d8 100644
 --- a/mt7915/main.c
 +++ b/mt7915/main.c
-@@ -1998,6 +1998,7 @@
+@@ -2194,6 +2194,7 @@ mt7915_reconfig_complete(struct ieee80211_hw *hw,
  	struct mt7915_phy *phy = mt7915_hw_phy(hw);
  
  	ieee80211_wake_queues(hw);
@@ -35,9 +39,11 @@ Signed-off-by: ZWRT-Mod <dev@zwrt.local>
  	ieee80211_queue_delayed_work(hw, &phy->mt76->mac_work,
  				     MT7915_WATCHDOG_TIME);
  }
+diff --git a/mt7996/main.c b/mt7996/main.c
+index 521dc7cc..7360b7cb 100644
 --- a/mt7996/main.c
 +++ b/mt7996/main.c
-@@ -2530,6 +2530,7 @@
+@@ -4574,6 +4574,7 @@ mt7996_reconfig_complete(struct ieee80211_hw *hw,
  	struct mt7996_phy *phy;
  
  	ieee80211_wake_queues(hw);
@@ -45,9 +51,11 @@ Signed-off-by: ZWRT-Mod <dev@zwrt.local>
  	mt7996_for_each_phy(dev, phy)
  		ieee80211_queue_delayed_work(hw, &phy->mt76->mac_work,
  					     MT7996_WATCHDOG_TIME);
+diff --git a/tx.c b/tx.c
+index 7963f317..c21fc063 100644
 --- a/tx.c
 +++ b/tx.c
-@@ -1045,6 +1045,38 @@
+@@ -1257,6 +1257,38 @@ void mt76_wake_tx_queue(struct ieee80211_hw *hw, struct ieee80211_txq *txq)
  }
  EXPORT_SYMBOL_GPL(mt76_wake_tx_queue);
  
