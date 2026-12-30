@@ -123,7 +123,7 @@ jobs:
           cat << 'NOTES' > release_notes.md
           ### OpenONU ZTE ZX279128 Firmware Build Summary
           - **Kernel**: **Linux 7.4 Final** (`linux-7.4.tar.xz`, ported from `fxfall/ZWRT` `target/linux/zx279128`)
-          - **Hardware Stack**: Dual ARMv7 Cortex-A9 ZX279128S SoC, 128 MiB DDR3, 128 MiB SPI-NAND (`W25N01GV`), on-SoC PPE + 3×GE integrated switch, MT7613BE (5 GHz) + MT7603E (2.4 GHz) with L2C-310 IO read lock serialization (`mt76` patch `0180`), FullCone NAT (`CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y`), native nftables TPROXY / Socket / TUN kmods, TCP BBR, default `nf_conntrack_max=65536`, lean OpenONU LuCI + Live 4-Chart Homepage Telemetry + Simplified Chinese fitting the 8 MiB `openwrt` SquashFS slot.
+          - **Hardware Stack**: Dual ARMv7 Cortex-A9 ZX279128S SoC, 128 MiB DDR3, 128 MiB SPI-NAND (`W25N01GV`), on-SoC PPE + 3×GE integrated switch, MT7613BE (5 GHz) + MT7603E (2.4 GHz) with L2C-310 IO read lock serialization (`mt76` patch `0180`), FullCone NAT (`CONFIG_NF_CONNTRACK_CHAIN_EVENTS=y`), native nftables TPROXY / Socket / TUN kmods, TCP BBR, default `nf_conntrack_max=65536`, lean **LuCI OpenONU Theme r8** (unified 3-tab homepage Live Status Center: Link Spine + 4-chart telemetry, HW/SW/CPU Data Path lanes, interactive Ports/Clients/Storage with zero-fork FDB mapping, plus r7/r6 dropdown, wide-table & off-theme auto-hide fixes) + Simplified Chinese fitting the 8 MiB `openwrt` SquashFS slot.
           - **Formats**: `*-zte_zxhn-z500-squashfs-sysupgrade.bin` (dual-slot fail-safe `kernel2` + `openwrt` + `vendor_header` atomic upgrade) and `*-zte_zxhn-z500-initramfs.uImage` (RAM-boot at `0x42800040`).
 
           ### Supported ZTE ZX279128 Devices (1 Profile)
