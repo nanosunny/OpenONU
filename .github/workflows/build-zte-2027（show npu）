@@ -424,7 +424,7 @@ jobs:
           # ZWRT 特色包（luci-app-prism / luci-app-flowproxy / luci-theme-design /
           # fwupdate / luci-app-fwupdate / mcfast）：
           # 逐包判定 —— OpenONU 已提供同名包时一律不引入，直接用 OpenONU 版本。
-          if git clone --depth=1 --filter=blob:none --sparse -b next https://github.com/fxfall/ZWRT.git /tmp/zwrt; then
+          if git clone --depth=1 --filter=blob:none --sparse -b master https://github.com/fxfall/ZWRT.git /tmp/zwrt; then
             cd /tmp/zwrt
             git sparse-checkout set \
               package/fxfall/luci-app-prism \
