@@ -1,4 +1,4 @@
-name: Build ZTE-20261227（show npu） (Linux 7.4)
+name: Build ZTE-2027（show npu） (Linux 7.4)
 
 on:
   workflow_dispatch:
